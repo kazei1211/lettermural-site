@@ -191,6 +191,18 @@ new ResizeObserver(fit).observe(stage)
 const frame = on => document.documentElement.classList.toggle('mouse', !on)
 addEventListener('pointerdown', () => frame(false), true)
 addEventListener('keydown', e => { if (/^(Tab|Arrow|Home|End|Page)/.test(e.key)) frame(true) }, true)
+// The menu shows the part in the upper middle of the window; a pressed item stays lit until the visitor scrolls on.
+const items = [...document.querySelectorAll('nav a')]
+let pressed = items.find(a => a.hash === location.hash)
+function follow() {
+  const end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2
+  const here = pressed ?? (end ? items.at(-1) : items.findLast(a => $(a.hash.slice(1)).getBoundingClientRect().top <= innerHeight * 0.4))
+  for (const a of items) a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
+  document.querySelector('header').classList.toggle('stuck', scrollY > 8)
+}
+for (const kind of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(kind, () => { pressed = null }, { passive: true, capture: true })
+for (const a of items) a.addEventListener('click', () => { pressed = a; follow() })
+addEventListener('scroll', follow, { passive: true }); addEventListener('resize', follow); follow()
 // A reload keeps the choices of a form in some browsers; start the same for everybody.
 form.reset(); mark(scene); describe(); fit(); run(); choose(scene)
 

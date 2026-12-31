@@ -109,7 +109,7 @@ parts.use = async () => {
   await b.ev(`(()=>{const i=document.getElementById('accent');i.value='#3a7bff';i.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   const blue = await b.ev(`(async()=>(await import('/demo.js')).state().colors.filter(v=>v===0x3a7bff).length)()`)
   check('new color replaces the red', blue > 50, blue + ' letters')
-  const place = await b.ev(`(()=>{stage.scrollIntoView({block:'center',behavior:'instant'});const r=picture.getBoundingClientRect();return [r.x+r.width*.54,r.y+r.height*.4]})()`)
+  const place = await b.ev(`(async()=>{stage.scrollIntoView({block:'center',behavior:'instant'});const s=(await import('/demo.js')).state(),on=[...s.colors.keys()].filter(i=>s.colors[i]===0x3a7bff&&s.letters[i]),i=on[on.length>>1],r=picture.getBoundingClientRect();return [r.x+(i%s.cols+.5)/s.cols*r.width,r.y+(Math.floor(i/s.cols)+.5)/s.rows*r.height]})()`)
   await b.mouse('mousePressed', ...place); await b.mouse('mouseReleased', ...place)
   const pick = await b.ev('document.getElementById("pick").value')
   check('press picks a color from the picture (fish)', parseInt(pick.slice(1, 3), 16) - parseInt(pick.slice(5), 16) > 80, pick)
@@ -133,6 +133,22 @@ parts.use = async () => {
   await b.shot(out + '/own.png')
   if (video) { await give(video); await b.ev(`play.textContent==='Play'&&play.click();new Promise(r=>{const k=setInterval(()=>{if(!play.disabled){clearInterval(k);r()}},50);setTimeout(r,8000)})`); s = await b.ev(state); await b.wait(1500); const t = await b.ev(state); check('own video plays', s.running && t.letters !== s.letters); await b.ev(click('planet')) }
   else console.log('unchecked own video, no file given')
+
+  // The header stays, the menu follows.
+  const lit = `[...document.querySelectorAll('nav [aria-current]')].map(a=>a.hash).join()`
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    await b.size(w, h); await b.ev('scrollTo({top:0,behavior:"instant"})'); await b.wait(150)
+    await b.ev('dispatchEvent(new Event("wheel"));dispatchEvent(new Event("scroll"))'); const none = await b.ev(lit), on = [], by = []
+    for (const id of ['use', 'cost', 'private', 'release']) {
+      await b.ev(`document.documentElement.style.scrollBehavior='auto';document.querySelector('nav a[href="#${id}"]').click()`); await b.wait(120)
+      on.push(await b.ev(`${lit}==='#${id}'&&(()=>{const m=document.querySelector('nav').getBoundingClientRect(),t=document.querySelector('#${id} h2').getBoundingClientRect();return m.top>=0&&m.bottom<120&&t.top>=m.bottom&&t.bottom<innerHeight})()`))
+      await b.ev(`dispatchEvent(new Event('wheel'));scrollTo({top:document.getElementById('${id}').getBoundingClientRect().top+scrollY-innerHeight*.3,behavior:'instant'})`); await b.wait(120)
+      by.push(await b.ev(lit))
+    }
+    check(`menu at ${w}: press goes there, heading free`, none === '' && on.every(Boolean), on.join())
+    check(`menu at ${w}: follows scrolling`, by.slice(0, 2).join() === '#use,#cost' && by[3] === '#release', by.join())
+  }
+  await b.size(1440, 900)
 
   // Keyboard only.
   await b.go(url); check('starts in original colors', await b.ev(`document.querySelector('[value="original"]').checked`)); await b.ev(click('selective')); const met = []
