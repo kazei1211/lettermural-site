@@ -162,6 +162,7 @@ async function choose(name) {
     if (mine !== order) { if (next !== now) next.video.pause(); return }
     $('pick').value = clip.pick; $('tolerance').value = clip.tolerance
   }
+  aim(false)
   if (moves()) now.video.pause()
   now = next; scene = name
   if (now.source === now.video) resume()
@@ -173,8 +174,17 @@ function describe() {
   const what = scene === 'own' ? 'Your file' : CLIPS[scene].about
   canvas.setAttribute('aria-label', `${what}, drawn in ${{ ascii: 'letters', blocks: 'blocks', dots: 'dots' }[form.elements.set.value]}`)
   const selective = form.elements.colors.value === 'selective'
-  stage.classList.toggle('picking', selective); $('selective').classList.toggle('off', !selective)
+  if (!selective) aim(false)
+  $('selective').classList.toggle('off', !selective)
   $('contrast-out').value = $('contrast').value + ' %'; $('tolerance-out').value = $('tolerance').value + ' %'
+}
+
+// One press on the picture takes its color, only after the button Pick color, like in the program.
+let aiming = false
+function aim(on) {
+  aiming = on
+  $('aim').setAttribute('aria-pressed', on); stage.classList.toggle('picking', on)
+  if (on) stage.scrollIntoView({ block: 'nearest' })
 }
 
 async function open(file) {
@@ -216,8 +226,11 @@ $('play').onclick = () => { playing = !playing; held = false; run() }
 $('show-icons').onchange = e => { $('icons').hidden = !e.target.checked }
 form.onsubmit = e => e.preventDefault()
 form.oninput = e => { describe(); if (e.target.name === 'size' || e.target.name === 'set') fit(); else if (e.target.id !== 'show-icons') change() }
+$('aim').onclick = () => aim(!aiming)
+addEventListener('keydown', e => { if (e.key === 'Escape') aim(false) })
 canvas.onclick = e => {
-  if (!now || form.elements.colors.value !== 'selective') return
+  if (!now?.source || !aiming) return
+  aim(false)
   const box = canvas.getBoundingClientRect()
   const x = Math.min(cols - 1, Math.floor((e.clientX - box.x) / box.width * cols)), y = Math.min(rows - 1, Math.floor((e.clientY - box.y) / box.height * rows))
   const p = sample.getImageData(0, 0, cols * 2, rows * 4).data

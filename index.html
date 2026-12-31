@@ -40,7 +40,6 @@
     <div>
       <p>Lettermural turns your own pictures and videos into ASCII letters, blocks or dots and plays them as a live wallpaper behind the desktop icons of Windows.</p>
       <div class="actions">
-        <button class="btn primary" id="choose" type="button">Try your own picture…</button>
         <a class="btn" href="https://github.com/kazei1211/lettermural/releases/latest">Download for Windows</a>
         <p class="note">Free, early version</p>
       </div>
@@ -48,31 +47,37 @@
   </div>
 
   <section id="demo" aria-label="Demo" tabindex="-1">
-    <div class="top">
-      <fieldset class="tabs" id="scenes">
-        <legend class="hidden">Picture</legend>
-        <label><input type="radio" name="scene" value="fish" checked><span>Fish</span></label>
-        <label><input type="radio" name="scene" value="fireworks"><span>Fireworks</span></label>
-        <label><input type="radio" name="scene" value="planet"><span>Planet</span></label>
-        <label id="own" hidden><input type="radio" name="scene" value="own"><span>Your file</span></label>
-      </fieldset>
-      <button class="btn" id="play" type="button">Pause</button>
-    </div>
-
-    <div class="stage" id="stage">
-      <canvas id="picture" role="img" aria-label="An orange fish swims in front of a reef, drawn in letters"></canvas>
-      <div class="icons" id="icons" aria-hidden="true">
-        <div><svg viewBox="0 0 16 16"><path d="M1 3h5l1 2h8v9H1z"/></svg><span>Photos</span></div>
-        <div><svg viewBox="0 0 16 16"><path d="M1 3h5l1 2h8v9H1z"/></svg><span>Projects</span></div>
-        <div><svg viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3z"/></svg><span>notes.txt</span></div>
+    <div class="view">
+      <div class="top">
+        <fieldset class="tabs" id="scenes">
+          <legend class="hidden">Picture</legend>
+          <label><input type="radio" name="scene" value="fish" checked><span>Fish</span></label>
+          <label><input type="radio" name="scene" value="fireworks"><span>Fireworks</span></label>
+          <label><input type="radio" name="scene" value="planet"><span>Planet</span></label>
+          <label id="own" hidden><input type="radio" name="scene" value="own"><span>Your file</span></label>
+        </fieldset>
+        <button class="btn" id="play" type="button">Pause</button>
       </div>
-      <noscript><p>The demo needs JavaScript. Everything else on this page works without it.</p></noscript>
+      <div class="stage" id="stage">
+        <canvas id="picture" role="img" aria-label="An orange fish swims in front of a reef, drawn in letters"></canvas>
+        <div class="icons" id="icons" aria-hidden="true">
+          <div><svg viewBox="0 0 16 16"><path d="M1 3h5l1 2h8v9H1z"/></svg><span>Photos</span></div>
+          <div><svg viewBox="0 0 16 16"><path d="M1 3h5l1 2h8v9H1z"/></svg><span>Projects</span></div>
+          <div><svg viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3z"/></svg><span>notes.txt</span></div>
+        </div>
+        <noscript><p>The demo needs JavaScript. Everything else on this page works without it.</p></noscript>
+      </div>
+      <p class="hint" id="hint">This runs in your browser with the rules of the program. <span class="act">Drop a JPG, PNG or MP4 on the page.</span> It stays on your computer.</p>
+      <p class="message" id="message" role="alert"></p>
+      <input type="file" id="file" accept="image/jpeg,image/png,video/mp4" hidden>
+      <div class="original">
+        <canvas id="original" role="img" aria-label="The original picture, the same part"></canvas>
+        <p>Original</p>
+      </div>
     </div>
-    <p class="hint" id="hint">This runs in your browser with the rules of the program. <span class="act">Drop a JPG, PNG or MP4 on the page.</span> It stays on your computer.</p>
-    <p class="message" id="message" role="alert"></p>
-    <input type="file" id="file" accept="image/jpeg,image/png,video/mp4" hidden>
 
     <form class="controls" id="controls">
+      <button class="btn primary" id="choose" type="button">Try your own picture…</button>
       <fieldset class="choice">
         <legend>Characters</legend>
         <label><input type="radio" name="set" value="ascii" checked><span>ASCII</span></label>
@@ -91,22 +96,18 @@
         <label><input type="radio" name="colors" value="original" checked><span>Original</span></label>
         <label><input type="radio" name="colors" value="selective"><span>Selective</span></label>
       </fieldset>
-      <div class="field">
-        <label for="contrast">Contrast</label><output id="contrast-out" for="contrast">100 %</output>
-        <input type="range" id="contrast" min="50" max="250" step="5" value="100">
-      </div>
       <div class="selective off" id="selective">
-        <p><span class="act">Press a color in the picture</span> to replace it everywhere. The rest stays plain, light and shadow stay as they are.</p>
-        <div class="field color"><label for="pick">Color to replace</label><input type="color" id="pick" value="#f0a83c"></div>
+        <div class="field color"><label for="pick">Color to replace</label><input type="color" id="pick" value="#f0a83c"><button class="btn" id="aim" type="button" aria-pressed="false">Pick color</button></div>
+        <p><span class="act">Press Pick color, then the picture.</span> The rest stays plain.</p>
         <div class="field color"><label for="accent">New color</label><input type="color" id="accent" value="#f0384f"></div>
         <div class="field">
           <label for="tolerance">Tolerance</label><output id="tolerance-out" for="tolerance">24 %</output>
           <input type="range" id="tolerance" min="1" max="100" value="24">
         </div>
       </div>
-      <div class="original">
-        <canvas id="original" role="img" aria-label="The original picture, the same part"></canvas>
-        <p>Original</p>
+      <div class="field">
+        <label for="contrast">Contrast</label><output id="contrast-out" for="contrast">100 %</output>
+        <input type="range" id="contrast" min="50" max="250" step="5" value="100">
       </div>
       <label class="check"><input type="checkbox" id="show-icons" checked>Desktop icons</label>
     </form>

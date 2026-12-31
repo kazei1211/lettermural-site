@@ -104,7 +104,7 @@ parts.use = async () => {
     for(let i=0;i<300;i++){const v=pick[(i*7+(i>>3))%12],t=performance.now();document.querySelector('[value="'+v+'"]').click();worst=Math.max(worst,performance.now()-t);if(i%10==0)await new Promise(r=>setTimeout(r))}
     for(const v of ['fireworks','dots','12','plain'])document.querySelector('[value="'+v+'"]').click();return worst})()`)
   await b.ev(ready('fireworks')); const last = await b.ev(state)
-  check('STA1 300 fast changes, the last one wins', last.scene === 'fireworks' && last.cols === 95 && last.ink === 0, `${last.scene}, ${last.cols} columns`)
+  check('STA1 300 fast changes, the last one wins', last.scene === 'fireworks' && last.cols === Math.ceil(await b.ev('stage.clientWidth') / 12) && last.ink === 0, `${last.scene}, ${last.cols} columns`)
   check('STA2 longest block', long < 100, Math.round(long) + ' ms')
 
   await b.ev([click('fish'), click('ascii'), click('6'), click('selective')].join(';')); await b.ev(ready('fish'))
@@ -112,7 +112,10 @@ parts.use = async () => {
   const blue = await b.ev(`(async()=>(await import('/demo.js')).state().colors.filter(v=>v===0x3a7bff).length)()`)
   check('new color replaces the red', blue > 50, blue + ' letters')
   const place = await b.ev(`(async()=>{stage.scrollIntoView({block:'center',behavior:'instant'});const s=(await import('/demo.js')).state(),on=[...s.colors.keys()].filter(i=>s.colors[i]===0x3a7bff&&s.letters[i]),i=on[on.length>>1],r=picture.getBoundingClientRect();return [r.x+(i%s.cols+.5)/s.cols*r.width,r.y+(Math.floor(i/s.cols)+.5)/s.rows*r.height]})()`)
-  await b.mouse('mousePressed', ...place); await b.mouse('mouseReleased', ...place)
+  const hit = async () => { const was = await b.ev('document.getElementById("pick").value'); await b.mouse('mousePressed', ...place); await b.mouse('mouseReleased', ...place); return was !== await b.ev('document.getElementById("pick").value') }
+  check('a press on the picture changes nothing by itself', !await hit())
+  await b.ev('aim.click()'); await b.key('Escape', 'Escape', 27); check('Escape ends picking', !await hit())
+  await b.ev(`document.getElementById('pick').value='#000001';aim.click()`); check('after Pick color it takes the color, once', await hit() && !await hit())
   const pick = await b.ev('document.getElementById("pick").value')
   check('press picks a color from the picture (fish)', parseInt(pick.slice(1, 3), 16) - parseInt(pick.slice(5), 16) > 80, pick)
 
@@ -156,7 +159,7 @@ parts.use = async () => {
   await b.go(url); check('starts in original colors', await b.ev(`document.querySelector('[value="original"]').checked`)); await b.ev(click('selective')); const met = []
   for (let i = 0; i < 40; i++) { await b.key('Tab', 'Tab', 9); const e = await b.ev(`(()=>{const e=document.activeElement;if(e===document.body)return '';const v=e.matches('.tabs input,.choice input')?e.nextElementSibling:e,c=getComputedStyle(v);return (e.id||e.name||e.textContent.trim())+'|'+(c.outlineStyle!='none'&&parseFloat(c.outlineWidth)>=2||e.type=='color'||e.type=='range')})()`); if (!e) break; met.push(e) }
   const names = met.map(m => m.split('|')[0])
-  check('STA4 Tab reaches every control, focus is seen', ['choose', 'scene', 'play', 'set', 'size', 'colors', 'contrast', 'pick', 'accent', 'tolerance', 'show-icons'].every(n => names.includes(n)) && met.every(m => m.endsWith('true')), names.length + ' stops')
+  check('STA4 Tab reaches every control, focus is seen', ['choose', 'scene', 'play', 'set', 'size', 'colors', 'contrast', 'pick', 'aim', 'accent', 'tolerance', 'show-icons'].every(n => names.includes(n)) && met.every(m => m.endsWith('true')), names.length + ' stops')
   const at = await b.ev(`(()=>{const r=play.getBoundingClientRect();return [r.x+20,r.y+20]})()`)
   await b.ev('scrollTo({top:0,behavior:"instant"});document.activeElement.blur()'); const at2 = await b.ev(`(()=>{const r=play.getBoundingClientRect();return [r.x+20,r.y+20]})()`)
   await b.mouse('mousePressed', ...at2); await b.mouse('mouseReleased', ...at2)
