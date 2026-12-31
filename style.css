@@ -73,7 +73,7 @@ input[type=color]{width:100%;height:2.75rem;padding:.375rem;border:1px solid var
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
 .selective{grid-column:1/4;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem 2rem}
-.selective.off{visibility:hidden}
+.selective.off{display:none}
 .selective p{grid-column:1/-1;color:var(--muted)}
 .original{grid-column:4;grid-row:2/4}
 .original canvas{display:block;width:100%;max-width:18rem}

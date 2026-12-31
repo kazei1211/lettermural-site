@@ -112,7 +112,7 @@ parts.use = async () => {
   const place = await b.ev(`(()=>{stage.scrollIntoView({block:'center',behavior:'instant'});const r=picture.getBoundingClientRect();return [r.x+r.width*.54,r.y+r.height*.4]})()`)
   await b.mouse('mousePressed', ...place); await b.mouse('mouseReleased', ...place)
   const pick = await b.ev('document.getElementById("pick").value')
-  check('press picks a color from the picture (fish)', /^#[c-f][0-9a-f][5-c][0-9a-f][0-8]/.test(pick), pick)
+  check('press picks a color from the picture (fish)', parseInt(pick.slice(1, 3), 16) - parseInt(pick.slice(5), 16) > 80, pick)
 
   // Pause and view: nothing may go on.
   const idle = async () => { const a = (await b.ev(state)).painted; await b.wait(500); return (await b.ev(state)).painted - a }
@@ -135,7 +135,7 @@ parts.use = async () => {
   else console.log('unchecked own video, no file given')
 
   // Keyboard only.
-  await b.go(url); const met = []
+  await b.go(url); check('starts in original colors', await b.ev(`document.querySelector('[value="original"]').checked`)); await b.ev(click('selective')); const met = []
   for (let i = 0; i < 40; i++) { await b.key('Tab', 'Tab', 9); const e = await b.ev(`(()=>{const e=document.activeElement;if(e===document.body)return '';const v=e.matches('.tabs input,.choice input')?e.nextElementSibling:e,c=getComputedStyle(v);return (e.id||e.name||e.textContent.trim())+'|'+(c.outlineStyle!='none'&&parseFloat(c.outlineWidth)>=2||e.type=='color'||e.type=='range')})()`); if (!e) break; met.push(e) }
   const names = met.map(m => m.split('|')[0])
   check('STA4 Tab reaches every control, focus is seen', ['choose', 'scene', 'play', 'set', 'size', 'colors', 'contrast', 'pick', 'accent', 'tolerance', 'show-icons'].every(n => names.includes(n)) && met.every(m => m.endsWith('true')), names.length + ' stops')

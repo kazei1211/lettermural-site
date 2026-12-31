@@ -86,14 +86,14 @@
       <fieldset class="choice">
         <legend>Colors</legend>
         <label><input type="radio" name="colors" value="plain"><span>Plain</span></label>
-        <label><input type="radio" name="colors" value="original"><span>Original</span></label>
-        <label><input type="radio" name="colors" value="selective" checked><span>Selective</span></label>
+        <label><input type="radio" name="colors" value="original" checked><span>Original</span></label>
+        <label><input type="radio" name="colors" value="selective"><span>Selective</span></label>
       </fieldset>
       <div class="field">
         <label for="contrast">Contrast</label><output id="contrast-out" for="contrast">100 %</output>
         <input type="range" id="contrast" min="50" max="250" step="5" value="100">
       </div>
-      <div class="selective" id="selective">
+      <div class="selective off" id="selective">
         <p><span class="act">Press a color in the picture</span> to replace it everywhere. The rest stays plain, light and shadow stay as they are.</p>
         <div class="field color"><label for="pick">Color to replace</label><input type="color" id="pick" value="#f0a83c"></div>
         <div class="field color"><label for="accent">New color</label><input type="color" id="accent" value="#f0384f"></div>
