@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Lettermural: ASCII live wallpaper for Windows</title>
 <meta name="description" content="Lettermural turns your own pictures and videos into ASCII letters, blocks or dots and plays them as a live wallpaper behind the desktop icons of Windows. Try it in the browser.">
@@ -35,7 +35,7 @@
 
 <main>
   <div class="intro">
-    <h1>Your desktop, written in letters</h1>
+    <h1>Your <em>desktop</em>, written in <em>letters</em></h1>
     <div>
       <p>Lettermural turns your own pictures and videos into ASCII letters, blocks or dots and plays them as a live wallpaper behind the desktop icons of Windows.</p>
       <div class="actions">
@@ -49,16 +49,16 @@
     <div class="top">
       <fieldset class="tabs" id="scenes">
         <legend class="hidden">Picture</legend>
-        <label><input type="radio" name="scene" value="lighthouse" checked><span>Lighthouse</span></label>
+        <label><input type="radio" name="scene" value="fish" checked><span>Fish</span></label>
+        <label><input type="radio" name="scene" value="fireworks"><span>Fireworks</span></label>
         <label><input type="radio" name="scene" value="planet"><span>Planet</span></label>
-        <label><input type="radio" name="scene" value="koi"><span>Koi</span></label>
         <label id="own" hidden><input type="radio" name="scene" value="own"><span>Your file</span></label>
       </fieldset>
       <button class="btn" id="play" type="button">Pause</button>
     </div>
 
     <div class="stage" id="stage">
-      <canvas id="picture" role="img" aria-label="A lighthouse at night, its beam turns over the sea, drawn in letters"></canvas>
+      <canvas id="picture" role="img" aria-label="An orange fish swims in front of a reef, drawn in letters"></canvas>
       <div class="icons" id="icons" aria-hidden="true">
         <div><svg viewBox="0 0 16 16"><path d="M1 3h5l1 2h8v9H1z"/></svg><span>Photos</span></div>
         <div><svg viewBox="0 0 16 16"><path d="M1 3h5l1 2h8v9H1z"/></svg><span>Projects</span></div>
@@ -95,11 +95,11 @@
       </div>
       <div class="selective" id="selective">
         <p><span class="act">Press a color in the picture</span> to replace it everywhere. The rest stays plain, light and shadow stay as they are.</p>
-        <div class="field color"><label for="pick">Color to replace</label><input type="color" id="pick" value="#ee2a40"></div>
+        <div class="field color"><label for="pick">Color to replace</label><input type="color" id="pick" value="#f0a83c"></div>
         <div class="field color"><label for="accent">New color</label><input type="color" id="accent" value="#f0384f"></div>
         <div class="field">
-          <label for="tolerance">Tolerance</label><output id="tolerance-out" for="tolerance">42 %</output>
-          <input type="range" id="tolerance" min="1" max="100" value="42">
+          <label for="tolerance">Tolerance</label><output id="tolerance-out" for="tolerance">24 %</output>
+          <input type="range" id="tolerance" min="1" max="100" value="24">
         </div>
       </div>
       <div class="original">
@@ -120,8 +120,8 @@
       </ol>
     </div>
     <figure>
-      <img src="/app.png" width="1280" height="900" loading="lazy" alt="The Lettermural window: a large preview of the lighthouse in letters, beside it the controls for screens, characters, letter size and colors, at the bottom the button Apply.">
-      <figcaption>The window of the program, with the lighthouse from the demo above as its file.</figcaption>
+      <img src="/app.png" width="1280" height="900" loading="lazy" alt="The Lettermural window: a large preview of an orange fish in letters, beside it the controls for screens, characters, letter size and colors, at the bottom the button Apply.">
+      <figcaption>The window of the program, with a picture of the fish from the demo above as its file.</figcaption>
     </figure>
   </section>
 

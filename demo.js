@@ -1,5 +1,11 @@
 import { Painter, draw, measure, patterns } from './engine.js'
-import { SCENES } from './scenes.js'
+
+// The clips of the demo with the color that is replaced at first, and the tolerance in percent.
+const CLIPS = {
+  fish: { pick: '#f0a83c', tolerance: 24, about: 'An orange fish swims in front of a reef' },
+  fireworks: { pick: '#c08a4e', tolerance: 34, about: 'Fireworks at night' },
+  planet: { pick: '#d9774a', tolerance: 30, about: 'A striped planet with rings between stars' },
+}
 
 const $ = id => document.getElementById(id)
 const stage = $('stage'), canvas = $('picture'), small = $('original'), form = $('controls')
@@ -9,9 +15,9 @@ const still = matchMedia('(prefers-reduced-motion: reduce)')
 const color = text => parseInt(text.slice(1), 16)
 const number = c => '#' + c.toString(16).padStart(6, '0')
 
-let own = null // { source, width, height, video, url }
-let scene = 'lighthouse', playing = !still.matches, seen = true
-let time = 0.45, last = 0, wanted = 0
+let own = null, now = null // { source, width, height, video, url }: own file, picture on the stage
+let scene = 'fish', playing = !still.matches, seen = true
+let painted = 0, last = 0, wanted = 0
 let cw, ch, cols, rows, atlas, ink, painter, image, points
 
 // The letters side by side, as wide as their cell.
@@ -56,15 +62,14 @@ function fit() {
 
 // Fills a picture with the middle of the source.
 function show(g) {
-  const { width, height } = g.canvas, from = scene === 'own' ? own : { width: 1600, height: 900 }
-  const scale = Math.max(width / from.width, height / from.height)
-  g.setTransform(scale, 0, 0, scale, (width - from.width * scale) / 2, (height - from.height * scale) / 2)
-  if (scene === 'own') g.drawImage(own.source, 0, 0, from.width, from.height)
-  else SCENES[scene].draw(g, time)
-  g.setTransform(1, 0, 0, 1, 0, 0)
+  const { width, height } = g.canvas, scale = Math.max(width / now.width, height / now.height)
+  const w = now.width * scale, h = now.height * scale
+  g.drawImage(now.source, (width - w) / 2, (height - h) / 2, w, h)
 }
 
 function paint() {
+  if (!now) return
+  painted++
   painter ??= new Painter(look(), cols, rows, ink)
   show(sample); show(aside)
   painter.paint(sample.getImageData(0, 0, cols * 2, rows * 4).data)
@@ -72,52 +77,73 @@ function paint() {
   screen.putImageData(image, 0, 0)
 }
 
-const moves = () => scene !== 'own' || Boolean(own.video)
+const moves = () => Boolean(now?.video)
 // 15 pictures a second like the program; nothing runs while paused or out of view.
 function run() {
   const on = playing && seen && !document.hidden && moves()
-  if (own?.video) on && scene === 'own' ? own.source.play().catch(() => {}) : own.source.pause()
+  if (moves()) on ? now.source.play().catch(refused) : now.source.pause()
   if (on && !wanted) { last = performance.now(); wanted = requestAnimationFrame(step) }
   if (!on && wanted) { cancelAnimationFrame(wanted); wanted = 0 }
   $('play').textContent = playing ? 'Pause' : 'Play'
   $('play').disabled = !moves()
 }
-function step(now) {
+// Some browsers play nothing before a press, for example to save power.
+function refused(e) { if (e.name === 'NotAllowedError' && playing) { playing = false; run() } }
+function step(at) {
   wanted = requestAnimationFrame(step)
-  if (now - last < 1000 / 15 - 4) return
-  time += Math.min(0.2, (now - last) / 1000); last = now
+  if (at - last < 1000 / 15 - 4) return
+  last = at
   paint()
 }
 
 function change() { painter = null; paint() }
 
-function choose(name) {
-  scene = name
-  form.parentElement.querySelector(`[name=scene][value=${name}]`).checked = true
-  if (name !== 'own') $('pick').value = SCENES[name].pick
-  describe(); change(); run()
+async function film(url) {
+  const video = document.createElement('video')
+  Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'auto' })
+  await new Promise((done, fail) => { video.onloadeddata = done; video.onerror = fail; video.src = url })
+  if (!video.videoWidth) throw new Error('no picture')
+  video.onseeked = () => { if (!wanted && now?.source === video) paint() }
+  return { source: video, width: video.videoWidth, height: video.videoHeight, video: true, url }
+}
+
+const mark = name => { form.parentElement.querySelector(`[name=scene][value=${name}]`).checked = true }
+
+// The last choice wins, also when an earlier clip or file is ready later. A clip is loaded once, when it is chosen.
+let order = 0
+async function choose(name) {
+  const mine = ++order, clip = CLIPS[name]
+  let next = own
+  if (clip) {
+    try { next = await (clip.ready ??= film(`/clips/${name}.mp4`)) } catch {
+      clip.ready = null
+      if (mine === order) { $('message').textContent = 'The clip cannot be loaded. Choose another one or your own file.'; mark(scene) }
+      return
+    }
+    if (mine !== order) return
+    $('pick').value = clip.pick; $('tolerance').value = clip.tolerance
+  }
+  if (moves()) now.source.pause()
+  now = next; scene = name
+  $('message').textContent = ''
+  mark(name); describe(); change(); run()
 }
 
 function describe() {
-  const what = scene === 'own' ? 'Your file' : SCENES[scene].about
+  const what = scene === 'own' ? 'Your file' : CLIPS[scene].about
   canvas.setAttribute('aria-label', `${what}, drawn in ${{ ascii: 'letters', blocks: 'blocks', dots: 'dots' }[form.elements.set.value]}`)
   const selective = form.elements.colors.value === 'selective'
   stage.classList.toggle('picking', selective); $('selective').classList.toggle('off', !selective)
   $('contrast-out').value = $('contrast').value + ' %'; $('tolerance-out').value = $('tolerance').value + ' %'
 }
 
-let order = 0
 async function open(file) {
   if (!file) return
   const mine = ++order, url = URL.createObjectURL(file)
   let next
   try {
     if (file.type === 'video/mp4') {
-      const video = document.createElement('video')
-      Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'auto' })
-      await new Promise((done, fail) => { video.onloadeddata = done; video.onerror = fail; video.src = url })
-      if (!video.videoWidth) throw new Error('no picture')
-      next = { source: video, width: video.videoWidth, height: video.videoHeight, video: true, url }
+      next = await film(url)
     } else if (/^image\/(jpeg|png)$/.test(file.type)) {
       const full = await createImageBitmap(file), scale = Math.min(1, 2048 / Math.max(full.width, full.height))
       const source = document.createElement('canvas')
@@ -128,17 +154,16 @@ async function open(file) {
     } else throw new Error('other type')
   } catch {
     URL.revokeObjectURL(url)
-    if (mine === order) $('message').textContent = `“${file.name}” cannot be read. Choose a JPG, a PNG or an MP4 with H.264.`
+    if (mine === order) { $('message').textContent = `“${file.name}” cannot be read. Choose a JPG, a PNG or an MP4 with H.264.`; mark(scene) }
     return
   }
   if (mine !== order) return URL.revokeObjectURL(url)
-  if (own) { if (own.video) { own.source.pause(); own.source.removeAttribute('src') } URL.revokeObjectURL(own.url) }
-  own = next
-  if (own.video) own.source.onseeked = () => { if (!wanted && scene === 'own') paint() }
-  $('message').textContent = ''; $('own').hidden = false
-  // The color of a drawn scene means nothing in another picture.
+  const old = own
+  own = next; $('own').hidden = false
+  // The color of a clip means nothing in another picture.
   if (form.elements.colors.value === 'selective') form.elements.colors.value = 'original'
   choose('own')
+  if (old) { if (old.video) { old.source.onerror = null; old.source.removeAttribute('src') } URL.revokeObjectURL(old.url) }
   $('demo').scrollIntoView({ block: 'start' })
 }
 
@@ -152,7 +177,7 @@ $('show-icons').onchange = e => { $('icons').hidden = !e.target.checked }
 form.onsubmit = e => e.preventDefault()
 form.oninput = e => { describe(); if (e.target.name === 'size' || e.target.name === 'set') fit(); else if (e.target.id !== 'show-icons') change() }
 canvas.onclick = e => {
-  if (form.elements.colors.value !== 'selective') return
+  if (!now || form.elements.colors.value !== 'selective') return
   const box = canvas.getBoundingClientRect()
   const x = Math.min(cols - 1, Math.floor((e.clientX - box.x) / box.width * cols)), y = Math.min(rows - 1, Math.floor((e.clientY - box.y) / box.height * rows))
   const p = sample.getImageData(0, 0, cols * 2, rows * 4).data
@@ -163,7 +188,7 @@ document.onvisibilitychange = run
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; run() }).observe(stage)
 new ResizeObserver(fit).observe(stage)
 // A reload keeps the choices of a form in some browsers; start the same for everybody.
-form.reset(); document.querySelector('[name=scene]').checked = true; describe(); fit(); run()
+form.reset(); mark(scene); describe(); fit(); run(); choose(scene)
 
 // For the tests in test/.
-export const state = () => ({ scene, playing, running: Boolean(wanted), cols, rows, time, letters: painter?.letters, colors: painter?.colors })
+export const state = () => ({ scene, playing, running: Boolean(wanted), cols, rows, painted, letters: painter?.letters, colors: painter?.colors })

@@ -9,6 +9,7 @@ let failed = 0
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(ok ? 'pass' : 'FAIL', name, detail) }
 const median = a => [...a].sort((x, y) => x - y)[a.length >> 1]
 const click = value => `document.querySelector('[value="${value}"]').click()`
+const ready = scene => `(async()=>{const m=await import('/demo.js');for(let i=0;i<200&&(m.state().scene!=='${scene}'||!m.state().painted);i++)await new Promise(r=>setTimeout(r,25))})()`
 
 // Runs in the page: what is cut off, overlaps, is too small or too pale.
 const audit = `(()=>{
@@ -42,7 +43,7 @@ const state = `(async()=>{const s=(await import('/demo.js')).state();return {...
 async function start(...flags) {
   const b = await launch(out + '/' + part + Date.now(), ...flags)
   b.asked = []; b.hook['Network.requestWillBeSent'] = p => b.asked.push(p.request.url); await b.s('Network.enable')
-  await b.size(1440, 900); await b.go(url)
+  await b.size(1440, 900); await b.go(url); await b.ev(ready('fish'))
   return b
 }
 async function end(b) {
@@ -64,7 +65,7 @@ parts.speed = async () => {
 
   await b.s('Performance.enable')
   const busy = async () => { const get = async () => Object.fromEntries((await b.s('Performance.getMetrics')).result.metrics.map(m => [m.name, m.value])); const a = await get(); await b.wait(3000); const z = await get(); return (z.TaskDuration - a.TaskDuration) / (z.Timestamp - a.Timestamp) * 100 }
-  for (const scene of ['lighthouse', 'planet', 'koi']) { await b.ev(click(scene)); const p = await busy(); check(`main thread while ${scene} plays`, p < 35, p.toFixed(1) + ' % of one core') }
+  for (const scene of ['fish', 'fireworks', 'planet']) { await b.ev(click(scene)); await b.ev(ready(scene)); const p = await busy(); check(`main thread while ${scene} plays`, p < 35, p.toFixed(1) + ' % of one core') }
   await b.ev('play.click()'); const quiet = await busy(); check('IDL1 paused', quiet < 1.5, quiet.toFixed(1) + ' %')
 
   await end(b)
@@ -91,33 +92,33 @@ parts.use = async () => {
   // Every set, size and color shows something else; the picture never goes empty.
   await b.ev('play.click()')
   const seen = new Set()
-  for (const scene of ['lighthouse', 'planet', 'koi']) for (const set of ['ascii', 'blocks', 'dots']) for (const colors of ['plain', 'original', 'selective']) {
-    await b.ev([scene, set, colors].map(click).join(';')); const s = await b.ev(state)
+  for (const scene of ['fish', 'fireworks', 'planet']) for (const set of ['ascii', 'blocks', 'dots']) for (const colors of ['plain', 'original', 'selective']) {
+    await b.ev([scene, set, colors].map(click).join(';')); await b.ev(ready(scene)); const s = await b.ev(state)
     seen.add(await b.ev(`crypto.subtle.digest('SHA-1',new TextEncoder().encode(picture.toDataURL())).then(d=>[...new Uint8Array(d)].join())`)); if (s.filled < 200 || (colors === 'selective' && !s.ink)) check(`picture ${scene} ${set} ${colors}`, false, `${s.filled} filled, ${s.ink} in ink`)
   }
   check('27 combinations are all different', seen.size === 27, seen.size)
 
-  const long = await b.ev(`(async()=>{let worst=0;const pick=['ascii','blocks','dots','6','8','12','plain','original','selective','lighthouse','planet','koi'];
+  const long = await b.ev(`(async()=>{let worst=0;const pick=['ascii','blocks','dots','6','8','12','plain','original','selective','fish','planet','fireworks'];
     for(let i=0;i<300;i++){const v=pick[(i*7+(i>>3))%12],t=performance.now();document.querySelector('[value="'+v+'"]').click();worst=Math.max(worst,performance.now()-t);if(i%10==0)await new Promise(r=>setTimeout(r))}
-    for(const v of ['koi','dots','12','plain'])document.querySelector('[value="'+v+'"]').click();return worst})()`)
-  const last = await b.ev(state)
-  check('STA1 300 fast changes, the last one wins', last.scene === 'koi' && last.cols === 95 && last.ink === 0, `${last.scene}, ${last.cols} columns`)
+    for(const v of ['fireworks','dots','12','plain'])document.querySelector('[value="'+v+'"]').click();return worst})()`)
+  await b.ev(ready('fireworks')); const last = await b.ev(state)
+  check('STA1 300 fast changes, the last one wins', last.scene === 'fireworks' && last.cols === 95 && last.ink === 0, `${last.scene}, ${last.cols} columns`)
   check('STA2 longest block', long < 100, Math.round(long) + ' ms')
 
-  await b.ev([click('lighthouse'), click('ascii'), click('6'), click('selective')].join(';'))
+  await b.ev([click('fish'), click('ascii'), click('6'), click('selective')].join(';')); await b.ev(ready('fish'))
   await b.ev(`(()=>{const i=document.getElementById('accent');i.value='#3a7bff';i.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   const blue = await b.ev(`(async()=>(await import('/demo.js')).state().colors.filter(v=>v===0x3a7bff).length)()`)
   check('new color replaces the red', blue > 50, blue + ' letters')
-  const place = await b.ev(`(()=>{stage.scrollIntoView({block:'center',behavior:'instant'});const r=picture.getBoundingClientRect();return [r.x+r.width*.325,r.y+r.height*.478]})()`)
+  const place = await b.ev(`(()=>{stage.scrollIntoView({block:'center',behavior:'instant'});const r=picture.getBoundingClientRect();return [r.x+r.width*.54,r.y+r.height*.4]})()`)
   await b.mouse('mousePressed', ...place); await b.mouse('mouseReleased', ...place)
   const pick = await b.ev('document.getElementById("pick").value')
-  check('press picks a color from the picture (moon)', /^#[c-f][0-9a-f][c-f]/.test(pick), pick)
+  check('press picks a color from the picture (fish)', /^#[c-f][0-9a-f][5-c][0-9a-f][0-8]/.test(pick), pick)
 
   // Pause and view: nothing may go on.
-  const idle = async () => { const a = (await b.ev(state)).time; await b.wait(500); return (await b.ev(state)).time - a }
+  const idle = async () => { const a = (await b.ev(state)).painted; await b.wait(500); return (await b.ev(state)).painted - a }
   check('FBK pause stops it', await idle() === 0)
   await b.ev('play.click();scrollTo({top:0,behavior:"instant"})'); await b.wait(300)
-  check('plays again', await idle() > 0.2)
+  check('plays again', await idle() > 3)
   await b.ev('scrollTo({top:document.body.scrollHeight,behavior:"instant"})'); await b.wait(400)
   check('IDL out of view nothing runs', await idle() === 0 && !(await b.ev(state)).running)
   await b.ev('scrollTo({top:0,behavior:"instant"})'); await b.wait(300)
@@ -125,7 +126,7 @@ parts.use = async () => {
   // Files.
   const give = async file => { const doc = await b.s('DOM.getDocument'), n = await b.s('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '#file' }); await b.s('DOM.setFileInputFiles', { nodeId: n.result.nodeId, files: [file] }); await b.wait(900) }
   await b.s('DOM.enable'); fs.writeFileSync(out + '/broken.png', 'no picture'); fs.writeFileSync(out + '/<b>x.gif'.replace(/[<>]/g, '_'), 'GIF89a')
-  await give(out + '/broken.png'); check('CON2 broken file: a sentence, the old picture stays', (await b.ev('message.textContent')).includes('cannot be read') && (await b.ev(state)).scene === 'lighthouse', await b.ev('message.textContent'))
+  await give(out + '/broken.png'); check('CON2 broken file: a sentence, the old picture stays', (await b.ev('message.textContent')).includes('cannot be read') && (await b.ev(state)).scene === 'fish', await b.ev('message.textContent'))
   await give(out + '/_b_x.gif'); check('other type refused', (await b.ev('message.textContent')).includes('_b_x.gif'))
   await give(path.resolve(__dirname, '../app.png')); let s = await b.ev(state)
   check('own picture shown, nothing runs', s.scene === 'own' && s.filled > 200 && !s.running && await b.ev('play.disabled && !message.textContent && !own.hidden'))
@@ -152,7 +153,7 @@ parts.looks = async () => {
   await b.shot(out + '/404.png')
   await b.close()
 
-  b = await launch(out + '/still' + Date.now()); await b.s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await b.size(1440, 900); await b.go(url)
+  b = await launch(out + '/still' + Date.now()); await b.s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await b.size(1440, 900); await b.go(url); await b.ev(ready('fish'))
   s = await b.ev(state); check('ACC3 reduced motion: stands still, shows a picture', !s.running && s.filled > 200 && await b.ev('play.textContent') === 'Play'); await b.close()
 
   b = await launch(out + '/big' + Date.now(), '--blink-settings=defaultFontSize=32')
