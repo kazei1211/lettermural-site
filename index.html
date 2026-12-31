@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Letterpane: live wallpaper made of letters, for Windows</title>
+<meta name="description" content="Letterpane turns your own pictures and videos into letters, blocks or dots and plays them behind the desktop icons of Windows. Try it in the browser.">
+<meta name="theme-color" content="#0B0B0B">
+<link rel="canonical" href="https://letterpane.phamnguyen.dev/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Letterpane">
+<meta property="og:description" content="Your own pictures and videos as a live wallpaper made of letters, for Windows.">
+<meta property="og:url" content="https://letterpane.phamnguyen.dev/">
+<meta property="og:image" content="https://letterpane.phamnguyen.dev/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/demo.js"></script>
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the demo</a>
+<header class="bar">
+  <a class="brand" href="/"><img src="/icon.svg" width="32" height="32" alt="">Letterpane</a>
+  <nav aria-label="On this page">
+    <a href="#use">Use</a>
+    <a href="#cost">Cost</a>
+    <a href="#private">Private</a>
+    <a href="#release">Release</a>
+  </nav>
+</header>
+
+<main>
+  <div class="intro">
+    <h1>Your desktop, written in letters</h1>
+    <div>
+      <p>Letterpane turns your own pictures and videos into letters, blocks or dots and plays them behind the desktop icons of Windows.</p>
+      <div class="actions">
+        <button class="btn primary" id="choose" type="button">Try your own picture…</button>
+        <p class="note"><b>Not released yet.</b> There is no download so far.</p>
+      </div>
+    </div>
+  </div>
+
+  <section id="demo" aria-label="Demo" tabindex="-1">
+    <div class="top">
+      <fieldset class="tabs" id="scenes">
+        <legend class="hidden">Picture</legend>
+        <label><input type="radio" name="scene" value="lighthouse" checked><span>Lighthouse</span></label>
+        <label><input type="radio" name="scene" value="planet"><span>Planet</span></label>
+        <label><input type="radio" name="scene" value="koi"><span>Koi</span></label>
+        <label id="own" hidden><input type="radio" name="scene" value="own"><span>Your file</span></label>
+      </fieldset>
+      <button class="btn" id="play" type="button">Pause</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="picture" role="img" aria-label="A lighthouse at night, its beam turns over the sea, drawn in letters"></canvas>
+      <div class="icons" id="icons" aria-hidden="true">
+        <div><svg viewBox="0 0 16 16"><path d="M1 3h5l1 2h8v9H1z"/></svg><span>Photos</span></div>
+        <div><svg viewBox="0 0 16 16"><path d="M1 3h5l1 2h8v9H1z"/></svg><span>Projects</span></div>
+        <div><svg viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3z"/></svg><span>notes.txt</span></div>
+      </div>
+      <noscript><p>The demo needs JavaScript. Everything else on this page works without it.</p></noscript>
+    </div>
+    <p class="hint" id="hint">This runs in your browser with the rules of the program. <span class="act">Drop a JPG, PNG or MP4 on the page.</span> It stays on your computer.</p>
+    <p class="message" id="message" role="alert"></p>
+    <input type="file" id="file" accept="image/jpeg,image/png,video/mp4" hidden>
+
+    <form class="controls" id="controls">
+      <fieldset class="choice">
+        <legend>Characters</legend>
+        <label><input type="radio" name="set" value="ascii" checked><span>ASCII</span></label>
+        <label><input type="radio" name="set" value="blocks"><span>Blocks</span></label>
+        <label><input type="radio" name="set" value="dots"><span>Dots</span></label>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>Letter size</legend>
+        <label><input type="radio" name="size" value="6" checked><span>Small</span></label>
+        <label><input type="radio" name="size" value="8"><span>Medium</span></label>
+        <label><input type="radio" name="size" value="12"><span>Large</span></label>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>Colors</legend>
+        <label><input type="radio" name="colors" value="plain"><span>Plain</span></label>
+        <label><input type="radio" name="colors" value="original"><span>Original</span></label>
+        <label><input type="radio" name="colors" value="selective" checked><span>Selective</span></label>
+      </fieldset>
+      <div class="field">
+        <label for="contrast">Contrast</label><output id="contrast-out" for="contrast">100 %</output>
+        <input type="range" id="contrast" min="50" max="250" step="5" value="100">
+      </div>
+      <div class="selective" id="selective">
+        <p><span class="act">Press a color in the picture</span> to replace it everywhere. The rest stays plain, light and shadow stay as they are.</p>
+        <div class="field color"><label for="pick">Color to replace</label><input type="color" id="pick" value="#ee2a40"></div>
+        <div class="field color"><label for="accent">New color</label><input type="color" id="accent" value="#f0384f"></div>
+        <div class="field">
+          <label for="tolerance">Tolerance</label><output id="tolerance-out" for="tolerance">42 %</output>
+          <input type="range" id="tolerance" min="1" max="100" value="42">
+        </div>
+      </div>
+      <div class="original">
+        <canvas id="original" role="img" aria-label="The original picture, the same part"></canvas>
+        <p>Original</p>
+      </div>
+      <label class="check"><input type="checkbox" id="show-icons" checked>Desktop icons</label>
+    </form>
+  </section>
+
+  <section class="split" id="use">
+    <h2>Three steps</h2>
+    <div>
+      <ol class="rows">
+        <li><b>Drop in a file.</b> JPG, PNG, or MP4 (H.264, up to 4K). From a video you choose the section that plays, up to an hour.</li>
+        <li><b>Adjust it.</b> Characters, size, colors, contrast, zoom and visible part, in a live preview for each screen.</li>
+        <li><b>Press Apply.</b> The desktop does not change before that. Afterwards you can close the window, the wallpaper goes on.</li>
+      </ol>
+    </div>
+    <figure>
+      <img src="/app.png" width="1280" height="900" loading="lazy" alt="The Letterpane window: a large preview of the lighthouse in letters, beside it the controls for characters, letter size, colors, and contrast, at the bottom the button Apply.">
+      <figcaption>The window of the program, with the lighthouse from the demo above as its file.</figcaption>
+    </figure>
+  </section>
+
+  <section class="split" id="cost">
+    <h2>What it costs</h2>
+    <div>
+      <p>The file is converted once. After that the wallpaper only plays stored letters, never the video. Each part has a <span class="stamp">fixed limit</span>.</p>
+      <table>
+        <caption class="hidden">Measured use of the running wallpaper and its limits</caption>
+        <thead><tr><th scope="col">While it plays</th><th scope="col">Measured</th><th scope="col">Limit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Graphics card</th><td><b>0.22 %</b></td><td>0.5 %</td></tr>
+          <tr class="meter" aria-hidden="true"><td colspan="3"><i class="gpu"></i></td></tr>
+          <tr><th scope="row">Processor</th><td><b>0.17 %</b></td><td>0.5 %</td></tr>
+          <tr class="meter" aria-hidden="true"><td colspan="3"><i class="cpu"></i></td></tr>
+          <tr><th scope="row">Memory of its own</th><td><b>3.4 MB</b></td><td>5 MB</td></tr>
+          <tr class="meter" aria-hidden="true"><td colspan="3"><i class="ram"></i></td></tr>
+        </tbody>
+      </table>
+      <details>
+        <summary><span class="i" aria-hidden="true">i</span>How this was measured</summary>
+        <p>On one computer, 31 December 2026: Intel Core i5-11400F, GeForce RTX 3070 Ti, Windows 11, two screens with 2560 x 1440 and 1080 x 2560, 15 pictures a second. The table shows the highest value of each short run.</p>
+        <p>Graphics card: at its highest clock, with every letter changing all the time, and with all that Windows itself spends on showing the desktop. Taken with an early version of the part that draws.</p>
+        <p>Processor: the program alone, 0.12 to 0.17 % of the whole processor. Memory: only what belongs to the program alone, 2.0 to 3.4 MB. With parts shared with Windows it is 5 to 9 MB.</p>
+        <p>A run over 24 hours and other computers are still to come.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="split" id="stops">
+    <h2>When it stops</h2>
+    <div>
+      <p>A wallpaper nobody sees should not work. Letterpane stands still:</p>
+      <ul class="rows">
+        <li>on a screen that is covered by windows: 0.03 % processor remain</li>
+        <li>everywhere while a program fills a whole screen, a game for example</li>
+        <li>while the computer is locked or the screens are off</li>
+        <li>on battery</li>
+        <li>when you press Pause in the tray menu</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="split" id="private">
+    <h2>What stays yours</h2>
+    <div>
+      <ul class="rows">
+        <li><b>It never goes online.</b> No account, no tracking, no update check.</li>
+        <li><b>Your files stay where they are.</b> They are opened by a separate process with limited memory.</li>
+        <li><b>Windows' own wallpaper is never changed.</b> It is back as soon as you quit Letterpane.</li>
+      </ul>
+      <p>This page sets no cookies, counts nobody and loads nothing from other sites. A picture you try here is never uploaded.</p>
+    </div>
+  </section>
+
+  <section class="split" id="release">
+    <h2>Release</h2>
+    <div>
+      <p>Letterpane works, but it is <span class="stamp">still in testing</span>. The download will appear on this page after a month of daily use and a security check. There is no date yet.</p>
+      <dl class="rows">
+        <div><dt>Made for</dt><dd>Windows 10 22H2 and Windows 11. Windows 10 is not tested yet.</dd></div>
+        <div><dt>License</dt><dd>Free software, GPL-3.0-only. The code will be published with the release.</dd></div>
+        <div><dt>Not planned for version 1</dt><dd>Sound, GIF, WebP, playlists, one picture across several screens.</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="bar"><p>Letterpane, a live wallpaper program for Windows.</p></footer>
+</body>
+</html>

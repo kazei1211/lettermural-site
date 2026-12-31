@@ -1,0 +1,13 @@
+# Design of the page
+Style: Dither terminal (68), the same as the window of the program, chosen by the owner, 31 December 2026. Palette: its own black, warm white and one red.
+
+- **Job:** show in five seconds what Letterpane does, and let people try it. One main button.
+- **Structure:** one column of 1200 at most. Heading left, text right; the demo over the full width; below it sections with the heading in the left 30 %. No cards.
+- **Density:** 112 between sections, 72 on phones; 24 to 32 between blocks; rows with 1 px lines.
+- **Type:** Consolas, else the fixed-width font of the system. No font is loaded. Body 16, small 14, labels of the icons 13, heading 52, sections 20 in capitals. Sizes in rem, limits in em, so the text size of the browser works.
+- **Shape:** no round corners, lines 1 px, torn edges only on the main button, stamps and the line under the active choice.
+- **Depth:** none on the page. Light and shade exist only inside the pictures.
+- **Color:** the ink marks the main button, stamps (2 on the page), active choice, measured numbers and the small arrow. Errors are amber, with a sentence.
+- **Motion:** only the demo moves, 15 pictures a second, with a Pause button. It rests out of view, in a hidden tab, and from the start with reduced motion.
+- **Numbers:** only measured ones, with computer, date and what is still open. A new measurement changes the table and the text behind the "i".
+- **Demo:** same words as the program for the same things. Large changes of the program's converter belong into `engine.js` too.
