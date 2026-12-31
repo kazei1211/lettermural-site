@@ -160,9 +160,8 @@ parts.use = async () => {
   for (let i = 0; i < 40; i++) { await b.key('Tab', 'Tab', 9); const e = await b.ev(`(()=>{const e=document.activeElement;if(e===document.body)return '';const v=e.matches('.tabs input,.choice input')?e.nextElementSibling:e,c=getComputedStyle(v);return (e.id||e.name||e.textContent.trim())+'|'+(c.outlineStyle!='none'&&parseFloat(c.outlineWidth)>=2||e.type=='color'||e.type=='range')})()`); if (!e) break; met.push(e) }
   const names = met.map(m => m.split('|')[0])
   check('STA4 Tab reaches every control, focus is seen', ['choose', 'scene', 'play', 'set', 'size', 'colors', 'contrast', 'pick', 'aim', 'accent', 'tolerance', 'show-icons'].every(n => names.includes(n)) && met.every(m => m.endsWith('true')), names.length + ' stops')
-  const at = await b.ev(`(()=>{const r=play.getBoundingClientRect();return [r.x+20,r.y+20]})()`)
-  await b.ev('scrollTo({top:0,behavior:"instant"});document.activeElement.blur()'); const at2 = await b.ev(`(()=>{const r=play.getBoundingClientRect();return [r.x+20,r.y+20]})()`)
-  await b.mouse('mousePressed', ...at2); await b.mouse('mouseReleased', ...at2)
+  await b.ev('play.scrollIntoView({block:"center",behavior:"instant"});document.activeElement.blur()'); const at = await b.ev(`(()=>{const r=play.getBoundingClientRect();return [r.x+20,r.y+20]})()`)
+  await b.mouse('mousePressed', ...at); await b.mouse('mouseReleased', ...at)
   check('no focus frame after a mouse click', await b.ev(`document.activeElement===play&&getComputedStyle(play).outlineStyle=='none'`))
   const plain = await b.ev(`(()=>{controls.scrollIntoView({block:'center',behavior:'instant'});const r=document.querySelector('[value="plain"]+span').getBoundingClientRect();return [r.x+10,r.y+20]})()`)
   const frame = `getComputedStyle(document.querySelector('[value="plain"]+span')).outlineStyle`

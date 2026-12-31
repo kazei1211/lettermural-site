@@ -56,7 +56,6 @@
           <label><input type="radio" name="scene" value="planet"><span>Planet</span></label>
           <label id="own" hidden><input type="radio" name="scene" value="own"><span>Your file</span></label>
         </fieldset>
-        <button class="btn" id="play" type="button">Pause</button>
       </div>
       <div class="stage" id="stage">
         <canvas id="picture" role="img" aria-label="An orange fish swims in front of a reef, drawn in letters"></canvas>
@@ -70,14 +69,19 @@
       <p class="hint" id="hint">This runs in your browser with the rules of the program. <span class="act">Drop a JPG, PNG or MP4 on the page.</span> It stays on your computer.</p>
       <p class="message" id="message" role="alert"></p>
       <input type="file" id="file" accept="image/jpeg,image/png,video/mp4" hidden>
-      <div class="original">
-        <canvas id="original" role="img" aria-label="The original picture, the same part"></canvas>
-        <p>Original</p>
+      <div class="below">
+        <div class="original">
+          <canvas id="original" role="img" aria-label="The original picture, the same part"></canvas>
+          <p>Original</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="play" type="button">Pause</button>
+          <button class="btn primary" id="choose" type="button">Try your own picture…</button>
+        </div>
       </div>
     </div>
 
     <form class="controls" id="controls">
-      <button class="btn primary" id="choose" type="button">Try your own picture…</button>
       <fieldset class="choice">
         <legend>Characters</legend>
         <label><input type="radio" name="set" value="ascii" checked><span>ASCII</span></label>
