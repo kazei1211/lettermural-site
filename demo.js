@@ -187,6 +187,10 @@ still.onchange = () => { playing = !still.matches; run() }
 document.onvisibilitychange = run
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; run() }).observe(stage)
 new ResizeObserver(fit).observe(stage)
+// The focus frame is for the keyboard only. A browser also shows it when any key is pressed after a click, such as Shift.
+const frame = on => document.documentElement.classList.toggle('mouse', !on)
+addEventListener('pointerdown', () => frame(false), true)
+addEventListener('keydown', e => { if (/^(Tab|Arrow|Home|End|Page)/.test(e.key)) frame(true) }, true)
 // A reload keeps the choices of a form in some browsers; start the same for everybody.
 form.reset(); mark(scene); describe(); fit(); run(); choose(scene)
 

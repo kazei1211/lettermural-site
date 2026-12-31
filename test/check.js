@@ -143,6 +143,12 @@ parts.use = async () => {
   await b.ev('scrollTo({top:0,behavior:"instant"});document.activeElement.blur()'); const at2 = await b.ev(`(()=>{const r=play.getBoundingClientRect();return [r.x+20,r.y+20]})()`)
   await b.mouse('mousePressed', ...at2); await b.mouse('mouseReleased', ...at2)
   check('no focus frame after a mouse click', await b.ev(`document.activeElement===play&&getComputedStyle(play).outlineStyle=='none'`))
+  const plain = await b.ev(`(()=>{controls.scrollIntoView({block:'center',behavior:'instant'});const r=document.querySelector('[value="plain"]+span').getBoundingClientRect();return [r.x+10,r.y+20]})()`)
+  const frame = `getComputedStyle(document.querySelector('[value="plain"]+span')).outlineStyle`
+  await b.mouse('mousePressed', ...plain); await b.mouse('mouseReleased', ...plain); await b.key('Shift', 'ShiftLeft', 16)
+  check('no focus frame after a click and Shift', await b.ev(`document.activeElement.value==='plain'&&${frame}=='none'`))
+  await b.key('ArrowRight', 'ArrowRight', 39); await b.key('ArrowLeft', 'ArrowLeft', 37)
+  check('focus frame is back with the arrow keys', await b.ev(`document.activeElement.value==='plain'&&${frame}!='none'`))
 
   await end(b)
 }

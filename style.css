@@ -21,9 +21,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:7rem;padding-top:2rem;
 h1,h2,p,ol,ul,dl,dd,figure,fieldset{margin:0;padding:0;border:0}
 h1{max-width:14em;font-size:3.25rem;line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
 h1 em{color:var(--accent);font-style:normal}
-h2{font-size:1.25rem;line-height:1.3;letter-spacing:.04em;text-transform:uppercase}
+h2{color:var(--accent);font-size:1.75rem;line-height:1.2;letter-spacing:.04em;text-transform:uppercase}
 p,li,dd{max-width:62ch}
 legend,.field label,.original p{padding:0;font-size:.875rem;font-weight:700}
+.choice legend,.controls>.field>label{color:var(--accent);font-size:1.25rem;line-height:1.3}
 .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.5rem 3rem;align-items:end;margin-bottom:-4.5rem}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.25rem;margin-top:1.25rem}
 .note,.hint,figcaption,.original p,details p{color:var(--muted)}
@@ -42,7 +43,7 @@ legend,.field label,.original p{padding:0;font-size:.875rem;font-weight:700}
 
 :focus-visible{outline:2px solid var(--text);outline-offset:3px}
 input:focus-visible+span{outline:2px solid var(--text);outline-offset:3px}
-section:focus{outline:0}
+.mouse :focus-visible,.mouse input:focus-visible+span,section:focus{outline:0}
 
 .top{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1rem}
 #play{min-width:6.5rem}
@@ -82,6 +83,7 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
 
 .split{display:grid;grid-template-columns:minmax(0,30fr) minmax(0,66fr);gap:1.5rem 4%}
 .rows{list-style:none}
+.rows b{color:var(--accent)}
 ol.rows{counter-reset:n}
 .rows>*{max-width:none;padding:.875rem 0;border-top:1px solid var(--divider)}
 .rows>*:last-child{border-bottom:1px solid var(--divider)}
