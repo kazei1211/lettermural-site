@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://letterpane.phamnguyen.dev/sitemap.xml
+Sitemap: https://lettermural.phamnguyen.dev/sitemap.xml

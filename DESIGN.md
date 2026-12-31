@@ -1,7 +1,7 @@
 # Design of the page
 Style: Dither terminal (68), the same as the window of the program, chosen by the owner, 31 December 2026. Palette: its own black, warm white and one red.
 
-- **Job:** show in five seconds what Letterpane does, and let people try it. One main button.
+- **Job:** show in five seconds what Lettermural does, and let people try it. One main button.
 - **Structure:** one column of 1200 at most. Heading left, text right; the demo over the full width; below it sections with the heading in the left 30 %. No cards.
 - **Density:** 112 between sections, 72 on phones; 24 to 32 between blocks; rows with 1 px lines.
 - **Type:** Consolas, else the fixed-width font of the system. No font is loaded. Body 16, small 14, labels of the icons 13, heading 52, sections 20 in capitals. Sizes in rem, limits in em, so the text size of the browser works.

@@ -1,5 +1,5 @@
-# Letterpane, the web page
-Static page for [Letterpane](https://letterpane.phamnguyen.dev/), a live wallpaper program for Windows. No build step, no dependencies: the files in this folder are the site.
+# Lettermural, the web page
+Static page for [Lettermural](https://lettermural.phamnguyen.dev/), a live wallpaper program for Windows. No build step, no dependencies: the files in this folder are the site.
 
 - `engine.js`: pictures to characters, ported from the converter of the program
 - `scenes.js`: the three moving pictures of the demo, drawn by code

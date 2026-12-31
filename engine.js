@@ -1,4 +1,4 @@
-// Pictures to characters by the rules of Letterpane's converter (src/letters.rs and src/glyphs.rs).
+// Pictures to characters by the rules of Lettermural's converter (src/letters.rs and src/glyphs.rs).
 // Differences: levels follow the picture slowly instead of being set once for the whole video,
 // and original colors are not reduced to 254.
 
