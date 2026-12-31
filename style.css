@@ -73,6 +73,7 @@ input:focus-visible+span{outline:2px solid var(--text);outline-offset:3px}
 .stage{position:relative;height:clamp(20rem,64vh,45rem);overflow:hidden;contain:strict;cursor:default}
 .stage.picking{cursor:crosshair}
 .stage canvas{position:absolute;top:0;left:50%;transform:translateX(-50%);display:block}
+.stage video{position:absolute;top:0;left:0;width:1px;height:1px} /* under the canvas; Safari plays only what is in the page */
 .stage noscript p{padding:2rem 0}
 .icons{position:absolute;left:.75rem;top:.75rem;display:grid;gap:1rem;pointer-events:none;font-size:.8125rem;line-height:1.3;text-align:center}
 .icons div{display:grid;justify-items:center;gap:.25rem;width:5.5rem}

@@ -1,9 +1,9 @@
 // node test/check.js <scratch folder> <part> [video.mp4]: the site in hidden Edge. Exit code 1 when something fails.
-// Parts: sizes, use, looks, intro (two may run at the same time) and speed (alone, it measures time).
+// Parts: sizes, use, looks, intro, safari (two may run at the same time) and speed (alone, it measures time).
 const fs = require('fs'), path = require('path'), launch = require('./edge.js')
 const out = path.resolve(process.argv[2]), part = process.argv[3], video = process.argv[4]
-const port = { sizes: 4191, use: 4192, looks: 4193, speed: 4194, intro: 4195 }[part], url = `http://localhost:${port}/`
-if (!port) throw new Error('Name a part: sizes, use, looks, intro or speed.')
+const port = { sizes: 4191, use: 4192, looks: 4193, speed: 4194, intro: 4195, safari: 4197 }[part], url = `http://localhost:${port}/`
+if (!port) throw new Error('Name a part: sizes, use, looks, intro, safari or speed.')
 const server = require('./serve.js').listen(port, '127.0.0.1')
 let failed = 0
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(ok ? 'pass' : 'FAIL', name, detail) }
@@ -199,6 +199,30 @@ parts.intro = async () => {
   check('no errors in the console', !b.errors.length, b.errors.join('; ')); await b.close()
   b = await launch(out + '/calm' + Date.now()); await b.s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await b.go(url, 300)
   check('reduced motion: no opening, no typing', !await b.ev(there) && await b.ev(`!/covered|opening|typing/.test(${classes})`)); await b.close()
+}
+
+// How Safari on iPhone and iPad treats a video, copied in Edge: nothing is loaded before play(), and with
+// Low Power Mode play() needs a press. This is not Safari itself.
+parts.safari = async () => {
+  for (const saving of [false, true]) {
+    const name = saving ? 'Low Power Mode' : 'iPhone', b = await launch(out + '/safari' + saving + Date.now())
+    await b.s('Page.addScriptToEvaluateOnNewDocument', { source: `{
+      const media = HTMLMediaElement.prototype, src = Object.getOwnPropertyDescriptor(media, 'src'), play = media.play, waiting = new WeakMap()
+      Object.defineProperty(media, 'src', { get: src.get, set(v) { waiting.set(this, v) } })
+      media.play = function () {
+        if (!this.isConnected || !this.hasAttribute('muted') || !this.hasAttribute('playsinline') || ${saving} && !navigator.userActivation.isActive) return Promise.reject(new DOMException('', 'NotAllowedError'))
+        if (waiting.has(this)) { src.set.call(this, waiting.get(this)); waiting.delete(this) }
+        return play.call(this)
+      } }` })
+    await b.size(390, 844, 2); await b.go(url); await b.wait(700)
+    const at = async () => b.ev(`(async()=>{const s=(await import('/demo.js')).state();return {painted:s.painted,running:s.running,filled:s.letters?.filter(v=>v).length??0,button:play.textContent,off:play.disabled,said:message.textContent}})()`)
+    const press = async id => { const [x, y] = await b.ev(`(()=>{${id}.scrollIntoView({block:'center',behavior:'instant'});const r=${id}.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); await b.mouse('mousePressed', x, y); await b.mouse('mouseReleased', x, y); await b.wait(700) }
+    let s = await at(); check(name + ': a picture without a press', s.filled > 200 && s.running === !saving && s.button === (saving ? 'Play' : 'Pause') && !s.off, JSON.stringify(s))
+    if (saving) { await press('play'); s = await at(); check(name + ': Play starts the clip', s.running && s.button === 'Pause', JSON.stringify(s)) }
+    const before = (await at()).painted; await b.wait(500); check(name + ': it moves', (await at()).painted > before + 3)
+    await b.ev(click('planet')); await b.wait(700); s = await at(); check(name + ': next clip', s.filled > 200, JSON.stringify(s))
+    check(name + ': no errors', !b.errors.length, b.errors.join('; ')); await b.close()
+  }
 }
 
 parts.looks = async () => {

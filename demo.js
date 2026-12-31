@@ -15,7 +15,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)')
 const color = text => parseInt(text.slice(1), 16)
 const number = c => '#' + c.toString(16).padStart(6, '0')
 
-let own = null, now = null // { source, width, height, video, url }: own file, picture on the stage
+let own = null, now = null // { source, width, height, video, url }: own file, picture on the stage. source is what is drawn, video the element
 let scene = 'fish', playing = !still.matches, seen = true
 let painted = 0, last = 0, wanted = 0
 let cw, ch, cols, rows, atlas, ink, painter, image, points
@@ -68,7 +68,7 @@ function show(g) {
 }
 
 function paint() {
-  if (!now) return
+  if (!now?.source) return
   painted++
   painter ??= new Painter(look(), cols, rows, ink)
   show(sample); show(aside)
@@ -81,7 +81,7 @@ const moves = () => Boolean(now?.video)
 // 15 pictures a second like the program; nothing runs while paused or out of view.
 function run() {
   const on = playing && seen && !document.hidden && moves()
-  if (moves()) on ? now.source.play().catch(refused) : now.source.pause()
+  if (moves()) on ? now.video.play().catch(refused) : now.video.pause()
   if (on && !wanted) { last = performance.now(); wanted = requestAnimationFrame(step) }
   if (!on && wanted) { cancelAnimationFrame(wanted); wanted = 0 }
   $('play').textContent = playing ? 'Pause' : 'Play'
@@ -98,13 +98,36 @@ function step(at) {
 
 function change() { painter = null; paint() }
 
-async function film(url) {
-  const video = document.createElement('video')
-  Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'auto' })
-  await new Promise((done, fail) => { video.onloadeddata = done; video.onerror = fail; video.src = url })
-  if (!video.videoWidth) throw new Error('no picture')
-  video.onseeked = () => { if (!wanted && now?.source === video) paint() }
-  return { source: video, width: video.videoWidth, height: video.videoHeight, video: true, url }
+// Safari on iPhone and iPad loads nothing before play(), plays only what is in the page, and with Low Power Mode
+// only after a press: then the still stands there, and a file without one waits for Play.
+function film(url, still) {
+  const video = document.createElement('video'), item = { video, url, source: null }
+  for (const name of ['muted', 'loop', 'playsinline']) video.setAttribute(name, '')
+  video.muted = true; video.preload = 'auto'; video.tabIndex = -1
+  video.setAttribute('aria-hidden', 'true')
+  stage.prepend(video)
+  return new Promise((done, fail) => {
+    video.onloadeddata = () => {
+      if (!video.videoWidth) return video.onerror()
+      Object.assign(item, { source: video, width: video.videoWidth, height: video.videoHeight })
+      if (now === item) { $('message').textContent = ''; change() }
+      done(item)
+    }
+    video.onerror = () => { video.remove(); fail(new Error('no picture')) }
+    video.onseeked = () => { if (!wanted && now === item) paint() }
+    video.src = url
+    video.play().catch(async e => {
+      if (e.name !== 'NotAllowedError' || item.source) return
+      if (still) {
+        const picture = new Image()
+        picture.src = still
+        await picture.decode().catch(() => {})
+        if (picture.naturalWidth && !item.source) Object.assign(item, { source: picture, width: picture.naturalWidth, height: picture.naturalHeight })
+      }
+      if (item.source !== video) playing = false
+      done(item)
+    })
+  })
 }
 
 const mark = name => { form.parentElement.querySelector(`[name=scene][value=${name}]`).checked = true }
@@ -115,17 +138,17 @@ async function choose(name) {
   const mine = ++order, clip = CLIPS[name]
   let next = own
   if (clip) {
-    try { next = await (clip.ready ??= film(`/clips/${name}.mp4`)) } catch {
+    try { next = await (clip.ready ??= film(`/clips/${name}.mp4`, `/clips/${name}.jpg`)) } catch {
       clip.ready = null
       if (mine === order) { $('message').textContent = 'The clip cannot be loaded. Choose another one or your own file.'; mark(scene) }
       return
     }
-    if (mine !== order) return
+    if (mine !== order) { if (next !== now) next.video.pause(); return }
     $('pick').value = clip.pick; $('tolerance').value = clip.tolerance
   }
-  if (moves()) now.source.pause()
+  if (moves()) now.video.pause()
   now = next; scene = name
-  $('message').textContent = ''
+  $('message').textContent = now.source ? '' : 'Press Play to start your video.'
   mark(name); describe(); change(); run()
 }
 
@@ -157,13 +180,13 @@ async function open(file) {
     if (mine === order) { $('message').textContent = `“${file.name}” cannot be read. Choose a JPG, a PNG or an MP4 with H.264.`; mark(scene) }
     return
   }
-  if (mine !== order) return URL.revokeObjectURL(url)
+  if (mine !== order) { next.video?.remove(); return URL.revokeObjectURL(url) }
   const old = own
   own = next; $('own').hidden = false
   // The color of a clip means nothing in another picture.
   if (form.elements.colors.value === 'selective') form.elements.colors.value = 'original'
   choose('own')
-  if (old) { if (old.video) { old.source.onerror = null; old.source.removeAttribute('src') } URL.revokeObjectURL(old.url) }
+  if (old) { if (old.video) { old.video.onerror = null; old.video.removeAttribute('src'); old.video.remove() } URL.revokeObjectURL(old.url) }
   $('demo').scrollIntoView({ block: 'start' })
 }
 
