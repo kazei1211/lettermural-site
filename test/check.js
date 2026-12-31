@@ -201,26 +201,36 @@ parts.intro = async () => {
   check('reduced motion: no opening, no typing', !await b.ev(there) && await b.ev(`!/covered|opening|typing/.test(${classes})`)); await b.close()
 }
 
-// How Safari on iPhone and iPad treats a video, copied in Edge: nothing is loaded before play(), and with
-// Low Power Mode play() needs a press. This is not Safari itself.
+// How Safari on iPhone and iPad treats a video, copied in Edge: nothing is loaded before play(). With Low Power Mode
+// play() needs a press; or it does not answer without one, loads late, or gives an empty picture at first. Not Safari itself.
 parts.safari = async () => {
-  for (const saving of [false, true]) {
-    const name = saving ? 'Low Power Mode' : 'iPhone', b = await launch(out + '/safari' + saving + Date.now())
+  for (const name of ['iPhone', 'Low Power Mode', 'no answer', 'late', 'empty at first']) {
+    const saving = name === 'Low Power Mode' || name === 'no answer', slow = name === 'late' || name === 'empty at first'
+    const b = await launch(out + '/safari-' + name.replaceAll(' ', '') + Date.now())
     await b.s('Page.addScriptToEvaluateOnNewDocument', { source: `{
-      const media = HTMLMediaElement.prototype, src = Object.getOwnPropertyDescriptor(media, 'src'), play = media.play, waiting = new WeakMap()
+      const media = HTMLMediaElement.prototype, src = Object.getOwnPropertyDescriptor(media, 'src'), play = media.play, waiting = new WeakMap(), kind = '${name}'
+      const refuse = () => Promise.reject(new DOMException('', 'NotAllowedError'))
       Object.defineProperty(media, 'src', { get: src.get, set(v) { waiting.set(this, v) } })
       media.play = function () {
-        if (!this.isConnected || !this.hasAttribute('muted') || !this.hasAttribute('playsinline') || ${saving} && !navigator.userActivation.isActive) return Promise.reject(new DOMException('', 'NotAllowedError'))
-        if (waiting.has(this)) { src.set.call(this, waiting.get(this)); waiting.delete(this) }
-        return play.call(this)
-      } }` })
+        if (!this.isConnected || !this.hasAttribute('muted') || !this.hasAttribute('playsinline')) return refuse()
+        if (${saving} && !navigator.userActivation.isActive) return kind === 'no answer' ? new Promise(() => {}) : refuse()
+        if (!waiting.has(this)) return play.call(this)
+        const load = () => { if (waiting.has(this)) { src.set.call(this, waiting.get(this)); waiting.delete(this) } return play.call(this) }
+        return kind === 'late' ? new Promise(r => setTimeout(r, 2500)).then(load) : load()
+      }
+      const draw = CanvasRenderingContext2D.prototype.drawImage
+      if (kind === 'empty at first') CanvasRenderingContext2D.prototype.drawImage = function (what, ...rest) { if (!(what instanceof HTMLVideoElement) || what.currentTime > 2.5) draw.call(this, what, ...rest) }
+    }` })
     await b.size(390, 844, 2); await b.go(url); await b.wait(700)
     const at = async () => b.ev(`(async()=>{const s=(await import('/demo.js')).state();return {painted:s.painted,running:s.running,filled:s.letters?.filter(v=>v).length??0,button:play.textContent,off:play.disabled,said:message.textContent}})()`)
     const press = async id => { const [x, y] = await b.ev(`(()=>{${id}.scrollIntoView({block:'center',behavior:'instant'});const r=${id}.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); await b.mouse('mousePressed', x, y); await b.mouse('mouseReleased', x, y); await b.wait(700) }
-    let s = await at(); check(name + ': a picture without a press', s.filled > 200 && s.running === !saving && s.button === (saving ? 'Play' : 'Pause') && !s.off, JSON.stringify(s))
-    if (saving) { await press('play'); s = await at(); check(name + ': Play starts the clip', s.running && s.button === 'Pause', JSON.stringify(s)) }
-    const before = (await at()).painted; await b.wait(500); check(name + ': it moves', (await at()).painted > before + 3)
-    await b.ev(click('planet')); await b.wait(700); s = await at(); check(name + ': next clip', s.filled > 200, JSON.stringify(s))
+    const stands = saving || slow
+    let s = await at(); check(name + ': a picture without a press', s.filled > 200 && s.running === !stands && s.button === (stands ? 'Play' : 'Pause') && !s.off && !s.said, JSON.stringify(s))
+    if (saving) await press('play')
+    if (slow) await b.wait(2200)
+    s = await at(); const before = s.painted; await b.wait(500)
+    check(name + ': plays' + (saving ? ' after the press' : slow ? ' by itself later' : ''), s.running && s.button === 'Pause' && (await at()).painted > before + 3, JSON.stringify(s))
+    await b.ev(click('planet')); await b.wait(900); s = await at(); check(name + ': next clip', s.filled > 200, JSON.stringify(s))
     check(name + ': no errors', !b.errors.length, b.errors.join('; ')); await b.close()
   }
 }

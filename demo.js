@@ -81,14 +81,18 @@ const moves = () => Boolean(now?.video)
 // 15 pictures a second like the program; nothing runs while paused or out of view.
 function run() {
   const on = playing && seen && !document.hidden && moves()
-  if (moves()) on ? now.video.play().catch(refused) : now.video.pause()
+  if (moves()) on ? now.video.play().catch(refused) : now.source === now.video && now.video.pause()
   if (on && !wanted) { last = performance.now(); wanted = requestAnimationFrame(step) }
   if (!on && wanted) { cancelAnimationFrame(wanted); wanted = 0 }
   $('play').textContent = playing ? 'Pause' : 'Play'
   $('play').disabled = !moves()
 }
 // Some browsers play nothing before a press, for example to save power.
-function refused(e) { if (e.name === 'NotAllowedError' && playing) { playing = false; run() } }
+function refused(e) { if (e.name === 'NotAllowedError') { hold(); run() } }
+// Stopped by the browser, not by the visitor: goes on when a video comes.
+let held = false
+function hold() { if (playing) { playing = false; held = true } }
+function resume() { if (held) { playing = true; held = false } }
 function step(at) {
   wanted = requestAnimationFrame(step)
   if (at - last < 1000 / 15 - 4) return
@@ -98,8 +102,8 @@ function step(at) {
 
 function change() { painter = null; paint() }
 
-// Safari on iPhone and iPad loads nothing before play(), plays only what is in the page, and with Low Power Mode
-// only after a press: then the still stands there, and a file without one waits for Play.
+// Safari on iPhone and iPad loads nothing before play(), plays only what is in the page, and may refuse or not answer
+// without a press. So a clip that is not there soon is replaced by its still, until the video brings a picture.
 function film(url, still) {
   const video = document.createElement('video'), item = { video, url, source: null }
   for (const name of ['muted', 'loop', 'playsinline']) video.setAttribute(name, '')
@@ -107,27 +111,39 @@ function film(url, still) {
   video.setAttribute('aria-hidden', 'true')
   stage.prepend(video)
   return new Promise((done, fail) => {
-    video.onloadeddata = () => {
+    const arrived = () => {
+      if (item.source === video || still && blank(video)) return
       if (!video.videoWidth) return video.onerror()
+      if (item.source && now !== item) video.pause() // another clip was chosen meanwhile
       Object.assign(item, { source: video, width: video.videoWidth, height: video.videoHeight })
-      if (now === item) { $('message').textContent = ''; change() }
+      if (now === item) { $('message').textContent = ''; resume(); change(); run() }
       done(item)
     }
-    video.onerror = () => { video.remove(); fail(new Error('no picture')) }
-    video.onseeked = () => { if (!wanted && now === item) paint() }
-    video.src = url
-    video.play().catch(async e => {
-      if (e.name !== 'NotAllowedError' || item.source) return
+    const wait = async () => {
+      if (item.source) return
       if (still) {
         const picture = new Image()
         picture.src = still
         await picture.decode().catch(() => {})
-        if (picture.naturalWidth && !item.source) Object.assign(item, { source: picture, width: picture.naturalWidth, height: picture.naturalHeight })
+        if (item.source) return
+        if (picture.naturalWidth) Object.assign(item, { source: picture, width: picture.naturalWidth, height: picture.naturalHeight })
       }
-      if (item.source !== video) playing = false
-      done(item)
-    })
+      hold(); done(item)
+    }
+    video.onloadeddata = video.ontimeupdate = arrived
+    video.onerror = () => { video.remove(); fail(new Error('no picture')) }
+    video.onseeked = () => { if (!wanted && now === item) paint() }
+    video.src = url
+    video.play().catch(refused)
+    setTimeout(wait, 600)
   })
+}
+// A video may say that it is ready and still give an empty picture.
+function blank(video) {
+  const g = document.createElement('canvas').getContext('2d')
+  g.canvas.width = g.canvas.height = 16
+  g.drawImage(video, 0, 0, 16, 16)
+  return !g.getImageData(0, 0, 16, 16).data.some((v, i) => i % 4 < 3 && v)
 }
 
 const mark = name => { form.parentElement.querySelector(`[name=scene][value=${name}]`).checked = true }
@@ -148,6 +164,7 @@ async function choose(name) {
   }
   if (moves()) now.video.pause()
   now = next; scene = name
+  if (now.source === now.video) resume()
   $('message').textContent = now.source ? '' : 'Press Play to start your video.'
   mark(name); describe(); change(); run()
 }
@@ -195,7 +212,7 @@ $('file').onchange = e => { open(e.target.files[0]); e.target.value = '' }
 addEventListener('dragover', e => e.preventDefault())
 addEventListener('drop', e => { e.preventDefault(); open(e.dataTransfer.files[0]) })
 $('scenes').onchange = e => choose(e.target.value)
-$('play').onclick = () => { playing = !playing; run() }
+$('play').onclick = () => { playing = !playing; held = false; run() }
 $('show-icons').onchange = e => { $('icons').hidden = !e.target.checked }
 form.onsubmit = e => e.preventDefault()
 form.oninput = e => { describe(); if (e.target.name === 'size' || e.target.name === 'set') fit(); else if (e.target.id !== 'show-icons') change() }
