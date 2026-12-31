@@ -1,9 +1,9 @@
 // node test/check.js <scratch folder> <part> [video.mp4]: the site in hidden Edge. Exit code 1 when something fails.
-// Parts: sizes, use, looks (two may run at the same time) and speed (alone, it measures time).
+// Parts: sizes, use, looks, intro (two may run at the same time) and speed (alone, it measures time).
 const fs = require('fs'), path = require('path'), launch = require('./edge.js')
 const out = path.resolve(process.argv[2]), part = process.argv[3], video = process.argv[4]
-const port = { sizes: 4191, use: 4192, looks: 4193, speed: 4194 }[part], url = `http://localhost:${port}/`
-if (!port) throw new Error('Name a part: sizes, use, looks or speed.')
+const port = { sizes: 4191, use: 4192, looks: 4193, speed: 4194, intro: 4195 }[part], url = `http://localhost:${port}/`
+if (!port) throw new Error('Name a part: sizes, use, looks, intro or speed.')
 const server = require('./serve.js').listen(port, '127.0.0.1')
 let failed = 0
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(ok ? 'pass' : 'FAIL', name, detail) }
@@ -64,7 +64,9 @@ parts.speed = async () => {
   check('SPD1 20 loads to a picture', median(opens) < 1000 && Math.max(...opens) < 2000, `median ${Math.round(median(opens))} ms, worst ${Math.round(Math.max(...opens))} ms`)
 
   await b.s('Performance.enable')
-  const busy = async () => { const get = async () => Object.fromEntries((await b.s('Performance.getMetrics')).result.metrics.map(m => [m.name, m.value])); const a = await get(); await b.wait(3000); const z = await get(); return (z.TaskDuration - a.TaskDuration) / (z.Timestamp - a.Timestamp) * 100 }
+  const busy = async (ms = 3000) => { const get = async () => Object.fromEntries((await b.s('Performance.getMetrics')).result.metrics.map(m => [m.name, m.value])); const a = await get(); await b.wait(ms); const z = await get(); return (z.TaskDuration - a.TaskDuration) / (z.Timestamp - a.Timestamp) * 100 }
+  await b.s('Page.navigate', { url }); await b.wait(150); const opening = await busy(1700); check('main thread while the opening plays', opening < 70, opening.toFixed(1) + ' % of one core')
+  await b.go(url)
   for (const scene of ['fish', 'fireworks', 'planet']) { await b.ev(click(scene)); await b.ev(ready(scene)); const p = await busy(); check(`main thread while ${scene} plays`, p < 35, p.toFixed(1) + ' % of one core') }
   await b.ev('play.click()'); const quiet = await busy(); check('IDL1 paused', quiet < 1.5, quiet.toFixed(1) + ' %')
 
@@ -167,6 +169,36 @@ parts.use = async () => {
   check('focus frame is back with the arrow keys', await b.ev(`document.activeElement.value==='plain'&&${frame}!='none'`))
 
   await end(b)
+}
+
+// The opening, with a clock that is moved by hand.
+parts.intro = async () => {
+  let b = await launch(out + '/intro' + Date.now())
+  const held = { source: `{let q=[],now=1;window.requestAnimationFrame=f=>q.push(f);window.step=s=>{const end=now+s*1000;do{now=Math.min(end,now+10);const r=q;q=[];r.forEach(f=>f(now))}while(now<end)}}` }
+  const { result: { identifier } } = await b.s('Page.addScriptToEvaluateOnNewDocument', held)
+  const logo = async () => (await b.s('Page.captureScreenshot', { format: 'png', clip: { ...await b.ev('(({x,y,width,height})=>({x,y,width,height}))(document.querySelector(".brand img").getBoundingClientRect())'), scale: 1 } })).result.data
+  const there = `!!document.querySelector('.opening-picture')`, classes = 'document.documentElement.className'
+  for (const [w, h, d] of [[1440, 900, 1], [1440, 900, 1.25], [1440, 900, 1.5], [390, 844, 3]]) {
+    await b.size(w, h, d); await b.go(url, 500); const covered = await b.ev(classes)
+    await b.ev('step(0);step(1.9)'); const flying = await logo(), on = await b.ev(there); await b.ev('step(.2)')
+    check(`opening at ${w} x ${d}: covers, lands exactly, leaves`, covered === 'covered opening' && on && !await b.ev(there) && await b.ev(classes) === 'typing' && flying === await logo(), covered)
+    const rest = await logo(); await b.ev(`document.querySelector('.brand').dispatchEvent(new Event('pointerenter'));step(0)`); const first = await logo()
+    await b.ev('step(.2)'); const mid = await logo(); await b.ev('step(.4)')
+    check(`logo at ${w} x ${d}: breathes once from rest to rest`, first === rest && mid !== rest && rest === await logo() && !await b.ev(`!!document.querySelector('.brand canvas')`))
+  }
+  await b.size(1440, 900)
+  for (const kind of ['keydown', 'pointerdown', 'wheel', 'touchmove']) { await b.go(url, 500); await b.ev(`step(.5);dispatchEvent(new Event('${kind}'))`); check(kind + ' ends the opening', !await b.ev(there) && await b.ev(classes) !== 'opening') }
+  await b.s('Page.reload'); await b.wait(500); await b.ev('step(0);step(.5)'); const short = await b.ev(there); await b.ev('step(.1)'); check('short form after a reload', short && !await b.ev(there))
+  await b.s('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+  // In real time.
+  await b.s('Page.navigate', { url }); await b.wait(150)
+  const took = await b.ev(`(async()=>{let n=0,worst=0,l=performance.now();const s=l;while(${there}||${classes}.includes('opening')){await new Promise(requestAnimationFrame);const t=performance.now();worst=Math.max(worst,t-l);l=t;n++}return [l-s,n,worst].map(Math.round)})()`)
+  check('opening takes about two seconds', took[0] > 1000 && took[0] < 2600, `${took[0]} ms, ${took[1]} pictures, longest wait ${took[2]} ms`)
+  await b.wait(400); const typing = await b.ev(`parseFloat(getComputedStyle(document.querySelector('.typed'),'::after').left)`); await b.wait(2300)
+  check('the word is typed and the cursor leaves', typing > 0 && await b.ev(`getComputedStyle(document.querySelector('.typed'),'::after').content`) === 'none', typing + ' px')
+  check('no errors in the console', !b.errors.length, b.errors.join('; ')); await b.close()
+  b = await launch(out + '/calm' + Date.now()); await b.s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await b.go(url, 300)
+  check('reduced motion: no opening, no typing', !await b.ev(there) && await b.ev(`!/covered|opening|typing/.test(${classes})`)); await b.close()
 }
 
 parts.looks = async () => {

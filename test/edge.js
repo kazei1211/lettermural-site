@@ -9,7 +9,7 @@ await s('Page.enable');await s('Runtime.enable');await s('Log.enable');
 const o={s,errors,hook,wait:ms=>new Promise(r=>setTimeout(r,ms)),
 ev:async x=>{const r=await s('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(r.result.exceptionDetails)throw Error(r.result.exceptionDetails.exception?.description);return r.result.result.value},
 size:(width,height,dpr=1)=>s('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false}),
-go:async u=>{await s('Page.navigate',{url:u});await o.wait(900)},
+go:async(u,opening)=>{await s('Page.navigate',{url:u});await o.wait(opening??900);if(opening==null)await o.ev(`dispatchEvent(new Event('wheel'));document.documentElement.classList.remove('typing')`)},
 shot:async(f,full)=>{let c;if(full){const m=(await s('Page.getLayoutMetrics')).result.cssContentSize;c={clip:{x:0,y:0,width:m.width,height:m.height,scale:full===true?1:full},captureBeyondViewport:true}}const r=await s('Page.captureScreenshot',{format:'png',...c});fs.writeFileSync(f,Buffer.from(r.result.data,'base64'))},
 key:async(key,code=key,vk=0,text)=>{await s('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:vk,text});await s('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:vk})},
 mouse:(type,x,y,b='left')=>s('Input.dispatchMouseEvent',{type,x,y,button:b,buttons:type=='mouseReleased'?0:1,clickCount:1}),
