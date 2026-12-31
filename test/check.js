@@ -1,6 +1,7 @@
 // node test/check.js <scratch folder> <part> [video.mp4]: the site in hidden Edge. Exit code 1 when something fails.
 // Parts: sizes, use, looks, intro, safari (two may run at the same time) and speed (alone, it measures time).
 const fs = require('fs'), path = require('path'), launch = require('./edge.js')
+require('./stamp.js')
 const out = path.resolve(process.argv[2]), part = process.argv[3], video = process.argv[4]
 const port = { sizes: 4191, use: 4192, looks: 4193, speed: 4194, intro: 4195, safari: 4197 }[part], url = `http://localhost:${port}/`
 if (!port) throw new Error('Name a part: sizes, use, looks, intro, safari or speed.')
@@ -9,7 +10,7 @@ let failed = 0
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(ok ? 'pass' : 'FAIL', name, detail) }
 const median = a => [...a].sort((x, y) => x - y)[a.length >> 1]
 const click = value => `document.querySelector('[value="${value}"]').click()`
-const ready = scene => `(async()=>{const m=await import('/demo.js');for(let i=0;i<200&&(m.state().scene!=='${scene}'||!m.state().painted);i++)await new Promise(r=>setTimeout(r,25))})()`
+const ready = scene => `(async()=>{const m=await import(document.querySelector('[type=module]').src);for(let i=0;i<200&&(m.state().scene!=='${scene}'||!m.state().painted);i++)await new Promise(r=>setTimeout(r,25))})()`
 
 // Runs in the page: what is cut off, overlaps, is too small or too pale.
 const audit = `(()=>{
@@ -38,7 +39,7 @@ const audit = `(()=>{
   if(c.left>s.left+1||c.right<s.right-1||s.height-c.height>40)bad.push('picture does not fill')
   return {bad:[...new Set(bad)],least:+least.toFixed(1),size,target:Math.round(target)}})()`
 
-const state = `(async()=>{const s=(await import('/demo.js')).state();return {...s,letters:s.letters.reduce((a,b,i)=>(a*31+b*(i+1))>>>0,7),colors:s.colors.reduce((a,b,i)=>(a*31+b+i)>>>0,7),filled:s.letters.filter(v=>v).length,ink:s.colors.filter(v=>v===0xf0384f).length}})()`
+const state = `(async()=>{const s=(await import(document.querySelector('[type=module]').src)).state();return {...s,letters:s.letters.reduce((a,b,i)=>(a*31+b*(i+1))>>>0,7),colors:s.colors.reduce((a,b,i)=>(a*31+b+i)>>>0,7),filled:s.letters.filter(v=>v).length,ink:s.colors.filter(v=>v===0xf0384f).length}})()`
 
 async function start(...flags) {
   const b = await launch(out + '/' + part + Date.now(), ...flags)
@@ -59,7 +60,7 @@ parts.speed = async () => {
   const opens = []
   for (let i = 0; i < 20; i++) {
     await b.s('Page.navigate', { url }); await b.wait(350)
-    opens.push(await b.ev(`(async()=>{await import('/demo.js');const p=performance.getEntriesByName('first-contentful-paint')[0];return Math.max(p?p.startTime:0,performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd)})()`))
+    opens.push(await b.ev(`(async()=>{await import(document.querySelector('[type=module]').src);const p=performance.getEntriesByName('first-contentful-paint')[0];return Math.max(p?p.startTime:0,performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd)})()`))
   }
   check('SPD1 20 loads to a picture', median(opens) < 1000 && Math.max(...opens) < 2000, `median ${Math.round(median(opens))} ms, worst ${Math.round(Math.max(...opens))} ms`)
 
@@ -75,10 +76,11 @@ parts.speed = async () => {
 
 parts.sizes = async () => {
   const b = await start()
-  for (const [w, h, d] of [[320, 568, 2], [360, 800, 3], [390, 844, 2], [599, 900, 1], [601, 900, 1], [768, 1024, 2], [999, 700, 1], [1001, 700, 1], [1280, 720, 1.5], [1440, 900, 1], [1000, 1000, 1], [2560, 720, 1], [3840, 2160, 1], [3840, 1080, 1], [600, 1600, 1], [427, 240, 3]]) {
+  for (const [w, h, d] of [[320, 568, 2], [360, 800, 3], [390, 844, 2], [599, 900, 1], [601, 900, 1], [768, 1024, 2], [999, 700, 1], [1001, 700, 1], [1119, 800, 1], [1121, 800, 1], [1280, 720, 1.5], [1440, 900, 1], [1000, 1000, 1], [2560, 720, 1], [3840, 2160, 1], [3840, 1080, 1], [600, 1600, 1], [427, 240, 3]]) {
     await b.size(w, h, d); await b.wait(150)
     const r = await b.ev(audit)
     check(`SIZ ${w} x ${h} at ${d * 100} %`, !r.bad.length, r.bad.join('; ') || `contrast ${r.least}, text ${r.size}, target ${r.target}`)
+    if (w > 1000) { const q = await b.ev(`[play,choose,original,stage].map(e=>{const r=e.getBoundingClientRect();return [r.top,r.right,r.bottom].map(Math.round)})`), [p, c, o, g] = q; check(`buttons in line at the lower right at ${w}`, p[0] === c[0] && c[2] === o[2] && c[1] === g[1], JSON.stringify(q)) }
     if ([320, 768, 3840, 427].includes(w)) await b.shot(`${out}/size-${w}x${h}.png`, w < 800 ? 1 : 0)
   }
   const heap = async () => { await b.s('HeapProfiler.collectGarbage'); return (await b.ev('performance.memory.usedJSHeapSize')) / 1e6 }
@@ -109,9 +111,9 @@ parts.use = async () => {
 
   await b.ev([click('fish'), click('ascii'), click('6'), click('selective')].join(';')); await b.ev(ready('fish'))
   await b.ev(`(()=>{const i=document.getElementById('accent');i.value='#3a7bff';i.dispatchEvent(new Event('input',{bubbles:true}))})()`)
-  const blue = await b.ev(`(async()=>(await import('/demo.js')).state().colors.filter(v=>v===0x3a7bff).length)()`)
+  const blue = await b.ev(`(async()=>(await import(document.querySelector('[type=module]').src)).state().colors.filter(v=>v===0x3a7bff).length)()`)
   check('new color replaces the red', blue > 50, blue + ' letters')
-  const place = await b.ev(`(async()=>{stage.scrollIntoView({block:'center',behavior:'instant'});const s=(await import('/demo.js')).state(),on=[...s.colors.keys()].filter(i=>s.colors[i]===0x3a7bff&&s.letters[i]),i=on[on.length>>1],r=picture.getBoundingClientRect();return [r.x+(i%s.cols+.5)/s.cols*r.width,r.y+(Math.floor(i/s.cols)+.5)/s.rows*r.height]})()`)
+  const place = await b.ev(`(async()=>{stage.scrollIntoView({block:'center',behavior:'instant'});const s=(await import(document.querySelector('[type=module]').src)).state(),on=[...s.colors.keys()].filter(i=>s.colors[i]===0x3a7bff&&s.letters[i]),i=on[on.length>>1],r=picture.getBoundingClientRect();return [r.x+(i%s.cols+.5)/s.cols*r.width,r.y+(Math.floor(i/s.cols)+.5)/s.rows*r.height]})()`)
   const hit = async () => { const was = await b.ev('document.getElementById("pick").value'); await b.mouse('mousePressed', ...place); await b.mouse('mouseReleased', ...place); return was !== await b.ev('document.getElementById("pick").value') }
   check('a press on the picture changes nothing by itself', !await hit())
   await b.ev('aim.click()'); await b.key('Escape', 'Escape', 27); check('Escape ends picking', !await hit())
@@ -224,7 +226,7 @@ parts.safari = async () => {
       if (kind === 'empty at first') CanvasRenderingContext2D.prototype.drawImage = function (what, ...rest) { if (!(what instanceof HTMLVideoElement) || what.currentTime > 2.5) draw.call(this, what, ...rest) }
     }` })
     await b.size(390, 844, 2); await b.go(url); await b.wait(700)
-    const at = async () => b.ev(`(async()=>{const s=(await import('/demo.js')).state();return {painted:s.painted,running:s.running,filled:s.letters?.filter(v=>v).length??0,button:play.textContent,off:play.disabled,said:message.textContent}})()`)
+    const at = async () => b.ev(`(async()=>{const s=(await import(document.querySelector('[type=module]').src)).state();return {painted:s.painted,running:s.running,filled:s.letters?.filter(v=>v).length??0,button:play.textContent,off:play.disabled,said:message.textContent}})()`)
     const press = async id => { const [x, y] = await b.ev(`(()=>{${id}.scrollIntoView({block:'center',behavior:'instant'});const r=${id}.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); await b.mouse('mousePressed', x, y); await b.mouse('mouseReleased', x, y); await b.wait(700) }
     const stands = saving || slow
     let s = await at(); check(name + ': a picture without a press', s.filled > 200 && s.running === !stands && s.button === (stands ? 'Play' : 'Pause') && !s.off && !s.said, JSON.stringify(s))

@@ -11,4 +11,6 @@ Look at it: `node test/serve.js`, then http://localhost:4173
 
 Test (Windows, uses Edge): `node test/check.js <scratch folder> <part>` with the parts `sizes`, `use` (add the path of an MP4), `looks`, `intro`, `safari` (its rules for videos copied in Edge, not Safari itself) and `speed`. `speed` runs alone. `node test/share.js <scratch folder>` makes `share.png` again.
 
+`node test/stamp.js` before each commit: it marks the addresses of the style and script files with their content (`?v=`), so no browser mixes a new page with old files. `check.js` does it too. `engine.js` has no mark: a change there may need 10 minutes until everybody has it.
+
 License: GPL-3.0-only, except `clips/`, `app.png` and `share.png`: they show stock videos that keep the terms of their source.

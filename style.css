@@ -104,7 +104,7 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
 .selective.off{display:none}
 .selective p{color:var(--muted);font-size:.875rem}
 .below{display:flex;gap:1rem;margin-top:1rem}
-.below .actions{flex:1;align-content:flex-start;justify-content:flex-end;margin-top:0}
+.below .actions{flex:1;align-content:flex-end;justify-content:flex-end;margin-top:0}
 .original{display:flex;flex-wrap:wrap;align-content:flex-start;gap:.5rem .75rem}
 .original canvas{display:block;width:15rem;max-width:100%}
 .check{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;justify-self:start;cursor:pointer}
@@ -152,6 +152,7 @@ footer.bar p{flex:1;max-width:none;padding:1rem 0;border-top:1px solid var(--div
 
 /* The name scrolls away, the menu stays. */
 @media (max-width:47.9em){header.bar{top:-3.25rem}}
+@media (max-width:70em){.original canvas{width:9rem}#choose{padding:.25rem .5rem;font-size:1rem}}
 @media (max-width:62.5em){
   h1{font-size:2.75rem}
   .intro{grid-template-columns:minmax(0,1fr)}
@@ -159,6 +160,7 @@ footer.bar p{flex:1;max-width:none;padding:1rem 0;border-top:1px solid var(--div
   .view,.below{display:contents}
   .original{order:1;margin-top:1.5rem}
   .below .actions{margin-top:1rem}
+  .original canvas{width:15rem}
   #choose{flex:1}
   .controls{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1.5rem}
   .selective{grid-template-columns:repeat(2,minmax(0,1fr))}
