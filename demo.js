@@ -194,7 +194,7 @@ async function open(file) {
   try {
     if (file.type === 'video/mp4') {
       next = await film(url)
-    } else if (/^image\/(jpeg|png)$/.test(file.type)) {
+    } else if (/^image\/(jpeg|png|webp|gif|bmp)$/.test(file.type)) {
       const full = await createImageBitmap(file), scale = Math.min(1, 2048 / Math.max(full.width, full.height))
       const source = document.createElement('canvas')
       source.width = Math.max(1, Math.round(full.width * scale)); source.height = Math.max(1, Math.round(full.height * scale))
@@ -204,7 +204,7 @@ async function open(file) {
     } else throw new Error('other type')
   } catch {
     URL.revokeObjectURL(url)
-    if (mine === order) { $('message').textContent = `“${file.name}” cannot be read. Choose a JPG, a PNG or an MP4 with H.264.`; mark(scene) }
+    if (mine === order) { $('message').textContent = `“${file.name}” cannot be read. Choose a picture (JPG, PNG, WebP, GIF, BMP) or an MP4 with H.264.`; mark(scene) }
     return
   }
   if (mine !== order) { next.video?.remove(); return URL.revokeObjectURL(url) }

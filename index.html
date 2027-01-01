@@ -24,9 +24,9 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/icon.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/icon.png">
-<link rel="stylesheet" href="/style.css?v=e0743a39">
+<link rel="stylesheet" href="/style.css?v=0c680730">
 <script src="/intro.js?v=38960147"></script>
-<script type="module" src="/demo.js?v=abe7d495"></script>
+<script type="module" src="/demo.js?v=46d8df36"></script>
 </head>
 <body>
 <a class="skip" href="#demo">Skip to the demo</a>
@@ -72,9 +72,9 @@
         </div>
         <noscript><p>The demo needs JavaScript. Everything else on this page works without it.</p></noscript>
       </div>
-      <p class="hint" id="hint">This runs in your browser with the rules of the program. <span class="act">Drop a JPG, PNG or MP4 on the page.</span> It stays on your computer.</p>
+      <p class="hint" id="hint">This runs in your browser with the rules of the program. <span class="act">Drop a picture or an MP4 on the page.</span> It stays on your computer.</p>
       <p class="message" id="message" role="alert"></p>
-      <input type="file" id="file" accept="image/jpeg,image/png,video/mp4" hidden>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,video/mp4" hidden>
       <div class="below">
         <div class="original">
           <canvas id="original" role="img" aria-label="The original picture, the same part"></canvas>
@@ -127,9 +127,10 @@
     <h2>How to use</h2>
     <div>
       <ol class="rows">
-        <li><b>Drop in a file.</b> JPG, PNG, or MP4 (H.264, up to 4K). From a video you choose the section that plays, up to an hour.</li>
+        <li><b>Drop in a file.</b> JPG, PNG, WebP, GIF, BMP, or MP4 (H.264, up to 4K). Of a moving GIF or WebP you get the first picture. From a video you choose the section that plays, up to an hour.</li>
         <li><b>Adjust it.</b> Characters, size, colors, contrast, zoom and visible part, in a live preview for each screen.</li>
         <li><b>Press Apply.</b> The desktop does not change before that. Afterwards you can close the window, the wallpaper goes on.</li>
+        <li><b>Or keep the picture.</b> Save it as a PNG in the size of your screen, or set it as your lock screen.</li>
       </ol>
     </div>
     <figure>
@@ -146,9 +147,9 @@
         <caption class="hidden">Measured use of the running wallpaper and its limits</caption>
         <thead><tr><th scope="col">While it plays</th><th scope="col">Measured</th><th scope="col">Limit</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Graphics card</th><td><b>0.22 %</b></td><td>0.5 %</td></tr>
+          <tr><th scope="row">Graphics card</th><td><b>0.12 %</b></td><td>0.5 %</td></tr>
           <tr class="meter" aria-hidden="true"><td colspan="3"><i class="gpu"></i></td></tr>
-          <tr><th scope="row">Processor</th><td><b>0.17 %</b></td><td>0.5 %</td></tr>
+          <tr><th scope="row">Processor</th><td><b>0.19 %</b></td><td>0.5 %</td></tr>
           <tr class="meter" aria-hidden="true"><td colspan="3"><i class="cpu"></i></td></tr>
           <tr><th scope="row">Memory of its own</th><td><b>3.4 MB</b></td><td>5 MB</td></tr>
           <tr class="meter" aria-hidden="true"><td colspan="3"><i class="ram"></i></td></tr>
@@ -156,9 +157,9 @@
       </table>
       <details>
         <summary><span class="i" aria-hidden="true">i</span>How this was measured</summary>
-        <p>On one computer, 31 December 2026: Intel Core i5-11400F, GeForce RTX 3070 Ti, Windows 11, two screens with 2560 x 1440 and 1080 x 2560, 15 pictures a second. The table shows the highest value of each short run.</p>
-        <p>Graphics card: at its highest clock, with every letter changing all the time, and with all that Windows itself spends on showing the desktop. Taken with an early version of the part that draws.</p>
-        <p>Processor: the program alone, 0.12 to 0.17 % of the whole processor. Memory: only what belongs to the program alone, 2.0 to 3.4 MB. With parts shared with Windows it is 5 to 9 MB.</p>
+        <p>On one computer, 31 December 2026 and 1 January 2027: Intel Core i5-11400F, GeForce RTX 3070 Ti, Windows 11, two screens with 2560 x 1440 and 1080 x 2560, 15 pictures a second. Short runs.</p>
+        <p>Graphics card: at its highest clock, on an empty desktop, with every letter changing all the time, and with all that Windows itself spends on showing the desktop. It can be higher at times. Version 0.3.1 took 0.62 % in the same test; the 0.22 % that stood here before came from an early version and was too low.</p>
+        <p>Processor: the program alone, 0.08 to 0.19 % of the whole processor. At 30 pictures a second, which you can choose: graphics card up to 0.53 %, processor up to 0.50 %, with a limit of 1 % each. Memory: only what belongs to the program alone, 2.0 to 3.4 MB. With parts shared with Windows it is 5 to 9 MB.</p>
         <p>A run over 24 hours and other computers are still to come.</p>
       </details>
     </div>
@@ -197,7 +198,7 @@
       <dl class="rows">
         <div><dt>Made for</dt><dd>Windows 10 22H2 and Windows 11. Windows 10 is not tested yet.</dd></div>
         <div><dt>License</dt><dd>Free software, GPL-3.0-only. The code is on GitHub, beside the download.</dd></div>
-        <div><dt>Not planned for version 1</dt><dd>Sound, GIF, WebP, playlists, one picture across several screens.</dd></div>
+        <div><dt>Not planned for version 1</dt><dd>Sound, moving GIF and WebP, playlists, one picture across several screens.</dd></div>
       </dl>
       <div class="actions"><a class="btn" href="https://github.com/kazei1211/lettermural/releases/latest">Download from GitHub</a></div>
     </div>
